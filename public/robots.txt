@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /project/
+Disallow: /admin/
+Disallow: /admin/login
+
+Sitemap: https://komanganrasansya.vercel.app/sitemap.xml
