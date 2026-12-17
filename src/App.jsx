@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -26,8 +26,20 @@ const ProfileImagesManager = lazy(() => import('./pages/admin/ProfileImagesManag
 
 // Utility component to handle scroll behavior
 function ScrollToTop() {
-  const { key, hash } = useLocation()
+  const { key, hash, pathname } = useLocation()
   const navType = useNavigationType()
+
+  useEffect(() => {
+    const existing = document.querySelector('link[rel="canonical"]')
+    if (pathname.startsWith('/admin')) {
+      existing?.remove()
+      return
+    }
+    const link = existing || document.createElement('link')
+    link.rel = 'canonical'
+    link.href = 'https://anrasansya.my.id' + pathname
+    if (!existing) document.head.appendChild(link)
+  }, [pathname])
 
   useLayoutEffect(() => {
     if (hash) {
