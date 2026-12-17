@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import process from 'node:process'
 import { checkRateLimit, sendJson, verifyAdmin, verifyOrigin } from './_security.js'
 
-const ALLOWED_FOLDERS = new Set(['gallery', 'projects', 'profiles'])
+const ALLOWED_FOLDERS = new Set(['gallery', 'projects', 'profiles', 'music'])
 
 export default function handler(req, res) {
   return signGallery(req, res, process.env)

@@ -1,3 +1,4 @@
+import { responsivePhoto } from '../lib/imageUtils'
 import Cover from '../components/Cover'
 import Switches from '../components/Switches'
 import { usePreferences, translate } from '../lib/preferences'
@@ -93,7 +94,7 @@ export default function ProjectDetail() {
               isVideo(src) ? (
                 <video controls playsInline key={src} src={src} />
               ) : (
-                <img key={src} src={src} alt={item.title} loading="lazy" />
+                <img key={src} {...responsivePhoto(src, '92vw')} alt={item.title} loading="lazy" />
               ),
             )}
           </>

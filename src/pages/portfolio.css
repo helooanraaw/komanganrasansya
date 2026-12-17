@@ -26,7 +26,6 @@ html:has(dialog[open]) {
   --paper: #fbf9f5;
   --accent: #ba3b10;
   --muted: #5b606b;
-  --rule: #dad9d5;
   background: var(--paper);
   color: var(--ink);
   min-height: 100svh;
@@ -88,9 +87,6 @@ html:has(dialog[open]) {
     sans-serif;
   letter-spacing: -0.055em;
 }
-.brand img {
-  width: 30px;
-}
 .folio nav {
   gap: clamp(24px, 2.6vw, 60px);
   position: absolute;
@@ -103,7 +99,6 @@ html:has(dialog[open]) {
 .folio[data-theme='dark'] {
   --paper: #090f21;
   --ink: #f1f6ff;
-  --rule: #363b47;
   --muted: #aeb7c6;
   --accent: #ff9865;
   color-scheme: dark;
@@ -140,6 +135,10 @@ html:has(dialog[open]) {
 }
 .switches button:hover svg {
   transform: rotate(25deg);
+}
+.opening:has(.island[data-dusk]) .intro {
+  background: linear-gradient(to bottom, var(--paper) 12%, var(--sky-top) 100%) top / 100%
+    calc(100% - var(--sky-depth) + 1px) no-repeat;
 }
 .opening {
   display: flex;
@@ -228,14 +227,14 @@ html:has(dialog[open]) {
   clip-path: polygon(50% 0, 100% 88%, 80% 100%, 0 100%);
 }
 .sky-light {
-  left: 71.5%;
-  top: 26.36%;
+  left: var(--sun-left, 71.5%);
+  top: var(--sun-height, 26.36%);
   height: 35%;
   aspect-ratio: 1;
   border-radius: 50%;
 }
 .compact .sky-light {
-  left: 60%;
+  left: var(--sun-left, 60%);
   height: 23%;
 }
 .birds {
@@ -269,15 +268,15 @@ html:has(dialog[open]) {
 }
 .traveler canvas {
   position: absolute;
-  width: calc(32 * var(--unit));
-  height: calc(20 * var(--unit));
+  width: calc(40 * var(--pixel));
+  height: calc(28 * var(--pixel));
   image-rendering: pixelated;
   pointer-events: none;
 }
 .traveler span {
   margin-left: calc(2 * var(--bubble, 0px));
   position: absolute;
-  bottom: 100%;
+  bottom: calc(50% + 15 * var(--pixel) + 6px);
   white-space: nowrap;
   background: var(--ink);
   color: var(--paper);
@@ -306,20 +305,20 @@ html:has(dialog[open]) {
   letter-spacing: 0.025em;
   border-radius: 6px;
   box-shadow: 0 0 0 2px var(--paper);
-  rotate: -6deg;
+  rotate: -3deg;
   animation:
     greet 0.24s ease-out,
-    wobble 0.36s ease-in-out infinite alternate;
+    wobble 0.72s ease-in-out infinite alternate;
 }
 .traveler span:is([data-mood='lift'], [data-mood='spin']):after {
   border-top-color: var(--accent);
 }
 @keyframes wobble {
   from {
-    rotate: -6deg;
+    rotate: -3deg;
   }
   to {
-    rotate: 5deg;
+    rotate: 3deg;
   }
 }
 .traveler:hover span {
@@ -376,12 +375,12 @@ html:has(dialog[open]) {
   position: absolute;
   transition: transform 0.85s var(--ease-out-expo);
 }
-.work:hover :is(img, video, .pattern),
-.mosaic button:hover img {
+.work:is(:hover, :focus-visible) :is(img, video, .pattern),
+.mosaic button:is(:hover, :focus-visible) img {
   transform: scale(1.045);
 }
-.folio .work:hover {
-  color: var(--hover);
+.folio .work:is(:hover, :focus-visible) {
+  color: var(--accent);
 }
 .caption {
   margin: 22px 0 6px;
@@ -444,7 +443,6 @@ html:has(dialog[open]) {
   grid-template-columns: 38% 52%;
   gap: 10%;
   align-items: center;
-  border-top: 1px solid var(--rule);
 }
 .portrait {
   position: relative;
@@ -460,7 +458,7 @@ html:has(dialog[open]) {
   right: 18px;
   bottom: 18px;
   padding: 12px;
-  background: white;
+  background: var(--paper);
   border-radius: 50%;
 }
 .bio p,
@@ -483,7 +481,6 @@ html:has(dialog[open]) {
   grid-template-columns: 35% 1fr;
   gap: 5%;
   padding: 5vw 0;
-  border-top: 1px solid var(--rule);
 }
 .records h2 {
   font-size: clamp(36px, 4vw, 76px);
@@ -510,9 +507,7 @@ html:has(dialog[open]) {
   white-space: nowrap;
 }
 .records :is(details, .record) + * {
-  margin-top: 32px;
-  border-top: 1px solid var(--rule);
-  padding-top: 32px;
+  margin-top: 42px;
 }
 .records h3 {
   margin-bottom: 6px;
@@ -698,7 +693,6 @@ html:has(dialog[open]) {
   height: 1em;
 }
 .socials {
-  border-top: 1px solid #46474a;
   justify-content: start;
   gap: 3vw;
   padding: 38px 0;
@@ -787,9 +781,6 @@ html:has(dialog[open]) {
   .folio .brand {
     font-size: 20px;
     gap: 6px;
-  }
-  .brand img {
-    width: 28px;
   }
   .folio .lead h1 {
     font-size: min(18.2vw, 13.5svh);
@@ -917,7 +908,25 @@ html:has(dialog[open]) {
   }
 }
 .mosaic span {
-  color: #171820;
+  color: var(--ink);
+}
+.folio .mosaic button:is(:hover, :focus-visible) span svg {
+  transform: rotate(90deg);
+}
+@media (hover: none) {
+  .mosaic span {
+    opacity: 1;
+    padding: 8px;
+    bottom: 12px;
+    right: 12px;
+  }
+  .mosaic span svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+.folio :is(.gallery-heading, .bio) a:focus-visible {
+  color: var(--accent);
 }
 
 .folio footer a:hover {
@@ -1002,63 +1011,137 @@ html:has(dialog[open]) {
 }
 .photo img {
   inset: 0;
-  scale: 1.04;
   object-fit: cover;
+  object-position: 50% 0;
 }
-.photo span {
-  white-space: nowrap;
-  position: absolute;
-  left: 50%;
-  top: 1%;
-  transform: translateX(-53%);
-  font:
-    italic 450 min(15.3vw, 262px)/1 'DM Sans Variable',
-    sans-serif;
-  letter-spacing: -0.095em;
-  color: white;
-}
-.photo .mono {
-  filter: grayscale(1) contrast(1.09) drop-shadow(-8px 0 #ff865a);
-}
+.portrait-scene,
+.portrait-print,
 .photo .lens {
-  clip-path: circle(0 at var(--x, 50%) var(--y, 50%));
-  transition: clip-path 0.46s cubic-bezier(0.19, 1, 0.22, 1);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
-@media (hover: hover) {
-  .photo:hover .lens {
-    clip-path: circle(24% at var(--x, 50%) var(--y, 50%));
+.portrait-scene {
+  container-type: inline-size;
+}
+.portrait-print {
+  background: #254572;
+  color: #fffaf1;
+  user-select: none;
+  font:
+    460 43cqw/0.92 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: -0.092em;
+}
+.portrait-print span {
+  position: absolute;
+  display: block;
+  white-space: nowrap;
+  width: max-content;
+  left: 48%;
+  top: 2%;
+  transform: translateX(-50%) skewX(-10deg);
+}
+.portrait-print svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.print-1 {
+  background: #f3e8d2;
+}
+.print-2 {
+  background: #182d50;
+}
+.petals {
+  transform-origin: 83px 142px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .petals {
+    animation: petals-turn 9s ease-in-out infinite alternate;
+  }
+  .portrait-sun {
+    animation: sun-rise 1.4s var(--ease-out-expo) both;
+  }
+  .portrait-birds {
+    animation: birds-drift 8s ease-in-out infinite alternate;
+  }
+  .glints {
+    animation: water-light 3.4s ease-in-out infinite alternate;
   }
 }
-.photo[aria-pressed='true'] .lens {
-  clip-path: circle(150% at var(--x, 50%) var(--y, 50%));
+@keyframes petals-turn {
+  from {
+    transform: rotate(-11deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@keyframes sun-rise {
+  from {
+    transform: translateY(34px);
+  }
+}
+@keyframes birds-drift {
+  to {
+    transform: translate(16px, -12px);
+  }
+}
+@keyframes water-light {
+  to {
+    transform: translateX(13px);
+    opacity: 0.52;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portrait-print {
+    animation: print-reveal 0.65s var(--ease-out-expo) both;
+  }
+  .portrait-print span {
+    animation: type-arrive 0.8s var(--ease-out-expo) both;
+  }
+}
+@keyframes print-reveal {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes type-arrive {
+  from {
+    translate: 0 9%;
+    opacity: 0;
+  }
+}
+.photo .mono {
+  filter: grayscale(1) contrast(1.06);
 }
 .portrait-frame {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition:
-    opacity 0.72s ease,
-    transform 1s var(--ease-out-expo);
-  transform: scale(1.045);
+  transition: opacity 0.6s ease;
 }
 .portrait-frame[data-active='true'] {
   opacity: 1;
-  transform: none;
 }
 .photo .frame-1 .mono {
-  filter: grayscale(1) contrast(1.14) drop-shadow(8px 0 #ffb47d);
+  filter: grayscale(1) sepia(0.12) contrast(1.05);
 }
 .photo .frame-2 .mono {
-  filter: grayscale(1) contrast(1.04) drop-shadow(0 -7px #ff9465);
+  filter: grayscale(1) contrast(1.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait-frame {
+    transition: none;
+  }
 }
 .folio .photo:focus-visible {
   outline: 3px solid white;
   outline-offset: -6px;
 }
 @media (max-width: 700px) {
-  .photo span {
-    font-size: 42vw;
-  }
   .traveler span {
     font-size: 13px;
   }
@@ -1158,13 +1241,14 @@ html:has(dialog[open]) {
     transition-delay: 0.09s;
   }
   @supports (animation-timeline: view()) {
-    .work .pixel-cover,
-    .portrait .photo img {
+    .work .pixel-cover {
       animation: depth linear both;
       animation-timeline: view();
       animation-range: entry 0% exit 100%;
     }
     .folio .records h2,
+    .music-heading h2,
+    .bio h2,
     #galeri h2,
     #proyek h2,
     .mail {
@@ -1259,5 +1343,153 @@ html:has(dialog[open]) {
 @media (max-width: 950px) {
   .folio nav {
     font-size: 20px;
+  }
+}
+
+.music-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: clamp(34px, 4vw, 72px);
+}
+.folio .music h2 {
+  margin: 0;
+}
+.listening {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sleeve {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  padding-left: 8%;
+  transition:
+    width 0.72s var(--ease-out-expo),
+    padding 0.72s var(--ease-out-expo);
+}
+.listening.playing .sleeve {
+  width: 54%;
+  padding-left: 4%;
+}
+
+.sleeve iframe {
+  display: block;
+  border: 0;
+  border-radius: 12px;
+  background: #16253c;
+  width: 100%;
+}
+.vinyl {
+  position: absolute;
+  left: 0;
+
+  height: min(91%, 38vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  z-index: -1;
+  background:
+    radial-gradient(circle, #faf5ed 2%, #ff673d 2% 29%, transparent 29%),
+    conic-gradient(from 25deg, transparent, #ffffff28, transparent 45%, #ffffff20, transparent),
+    repeating-radial-gradient(circle, #0c182b 0 3px, #21304a 3px 4px);
+}
+
+.songbook {
+  flex: none;
+  width: 41%;
+  animation: album-in 0.65s 0.15s var(--ease-out-expo) both;
+}
+@keyframes album-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.folio .record-title {
+  gap: 18px;
+  margin-bottom: 14px;
+}
+.record-title img {
+  width: clamp(58px, 6vw, 88px);
+  aspect-ratio: 1;
+  height: auto;
+  object-fit: cover;
+  border-radius: 5px;
+  animation: album-in 0.6s ease both;
+}
+.folio .songbook h3 {
+  font-size: clamp(26px, 2.5vw, 46px);
+  letter-spacing: -0.05em;
+}
+.songbook p {
+  color: var(--muted);
+}
+.sync-hint {
+  font-size: 14px;
+}
+.verses {
+  position: relative;
+  overflow: auto;
+  height: 270px;
+  padding: 32px 0;
+  white-space: pre-line;
+  scrollbar-width: thin;
+  font:
+    500 clamp(20px, 1.9vw, 32px)/1.28 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: -0.035em;
+  animation: album-in 0.4s ease both;
+  mask-image: linear-gradient(transparent, black 10%, black 90%, transparent);
+}
+.verses > * {
+  display: block;
+  text-align: left;
+  padding: 0.25em 0;
+  color: var(--muted);
+  transition: color 0.25s;
+}
+.verses .current,
+.verses button:hover {
+  color: var(--ink);
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .vinyl {
+    display: none;
+  }
+  .sleeve,
+  .listening.playing .sleeve {
+    padding: 0;
+  }
+  .listening.playing .sleeve {
+    width: 50%;
+  }
+  .songbook {
+    width: 46%;
+  }
+}
+@media (max-width: 700px) {
+  .listening {
+    flex-direction: column;
+    gap: 28px;
+  }
+  .songbook,
+  .listening.playing .sleeve {
+    width: 100%;
+  }
+  .music-heading a {
+    font-size: 14px;
+  }
+  .verses {
+    height: 230px;
   }
 }

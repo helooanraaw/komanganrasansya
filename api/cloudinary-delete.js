@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import process from 'node:process'
 import { checkRateLimit, readJsonBody, sendJson, verifyAdmin, verifyOrigin } from './_security.js'
 
-const PUBLIC_ID_PATTERN = /^portfolio\/(gallery|projects|profiles)\/[a-zA-Z0-9_-]+$/
+const PUBLIC_ID_PATTERN = /^portfolio\/(gallery|projects|profiles|music)\/[a-zA-Z0-9_-]+$/
 
 export default function handler(req, res) {
   return deleteCloudinary(req, res, process.env)

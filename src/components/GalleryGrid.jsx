@@ -1,3 +1,4 @@
+import { responsivePhoto } from '../lib/imageUtils'
 import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
 
@@ -21,7 +22,11 @@ export default function GalleryGrid({ photos, t }) {
                 dialog.current.showModal()
               }}
             >
-              <img loading="lazy" src={item.image_url} alt={item.title} />
+              <img
+                loading="lazy"
+                {...responsivePhoto(item.image_url, '(max-width:700px) 92vw, 54vw')}
+                alt={item.title}
+              />
               <span>
                 <Plus />
               </span>
@@ -46,7 +51,10 @@ export default function GalleryGrid({ photos, t }) {
         </button>
         {index !== null && photo && (
           <figure key={photo.id || photo.image_url}>
-            <img src={photo.image_url} alt={photo.title} />
+            <img
+              {...responsivePhoto(photo.image_url, '(max-width:760px) 92vw, 65vw')}
+              alt={photo.title}
+            />
             <figcaption aria-live="polite" tabIndex={0}>
               <h2>{photo.title}</h2>
               {photo.description && <p>{photo.description}</p>}

@@ -1,3 +1,4 @@
+import { spotifyItem } from '../../lib/spotify'
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 const fields = {
@@ -58,6 +59,13 @@ function Editor({ table }) {
       const english = form.get(f + '_en').trim()
       if (english) update.en[f] = english
     }
+    if (table === 'profile') {
+      const link = form.get('spotify_url').trim()
+      const item = spotifyItem(link)
+      if (link && !item)
+        return setMessage('Gunakan link lengkap open.spotify.com untuk lagu, album, atau playlist.')
+      update.spotify_url = item?.url ?? null
+    }
     setBusy(true)
     setMessage('')
     const { error, data } = await supabase.from(table).update(update).eq('id', row.id).select().single()
@@ -113,6 +121,19 @@ function Editor({ table }) {
             </label>
           </div>
         ))}
+        {table === 'profile' && (
+          <label className="block mb-6">
+            Musik favorit
+            <input
+              name="spotify_url"
+              type="url"
+              className={fieldClass}
+              defaultValue={row.spotify_url || ''}
+              placeholder="https://open.spotify.com/playlist/..."
+            />
+            Spotify tampil jika menu Musik belum berisi lagu. Kosongkan untuk menghapus tautan Spotify.
+          </label>
+        )}
         <button className="bg-accent text-white cursor-pointer px-6 py-3" disabled={busy}>
           Simpan
         </button>

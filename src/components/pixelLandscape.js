@@ -1,10 +1,45 @@
 // The background is drawn once per size/theme. A separate layer animates the traveler.
-export function landscape(ctx, w, h, dark) {
+export function duskLevel(date = new Date()) {
+  // Bali observes WITA (UTC+8) year-round.
+  const minute = ((date.getUTCHours() + 8) % 24) * 60 + date.getUTCMinutes()
+  const blend = Math.max(0, Math.min(1, (minute - 990) / 70, (1140 - minute) / 35))
+  return blend * blend * (3 - 2 * blend)
+}
+function mix(a, b, t) {
+  if (!t) return a
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((i) => {
+        const first = parseInt(a.slice(i, i + 2), 16)
+        return Math.round(first + (parseInt(b.slice(i, i + 2), 16) - first) * t)
+          .toString(16)
+          .padStart(2, '0')
+      })
+      .join('')
+  )
+}
+
+export function landscape(ctx, w, h, dark, dusk = 0) {
   let seed = 7351
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const colors = dark
     ? ['#090f21', '#264482', '#263f77', '#1b346c', '#182d5d', '#102449', '#0f1e40', '#081530', '#040b19']
     : ['#fbf9f5', '#e7edf1', '#cbd9e7', '#a8bfd9', '#819fc3', '#567ba8', '#345783', '#203e67', '#102442']
+  if (dusk) {
+    const sunset = [
+      '#ffdbc0',
+      '#ffaf75',
+      '#d28783',
+      '#af727d',
+      '#795d78',
+      '#574b69',
+      '#383959',
+      '#222b4a',
+      '#121c37',
+    ]
+    colors.forEach((c, i) => (colors[i] = mix(c, sunset[i], dusk)))
+  }
   function rect(x, y, width, height, c) {
     ctx.fillStyle = colors[c] || c
     ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(width), Math.ceil(height))
@@ -18,19 +53,42 @@ export function landscape(ctx, w, h, dark) {
   const water = h - 28
   const floor = h - 5
   const compact = w < 280
-  const sun = Math.round((compact ? 0.6 : 0.715) * w)
+  const sun = Math.round((compact ? 0.6 : 0.715 - 0.045 * dusk) * w)
+  const sunY = 29 + Math.round(dusk * (compact ? 18 : 21))
   const radius = compact ? 12 : 18
   rect(0, 0, w, h, 0)
+  if (dusk) {
+    for (let j = 0; j < water; j++) {
+      const sky = j < 49 ? mix('#ffdbc0', '#ff9a60', j / 49) : mix('#ff9a60', '#ff704c', (j - 49) / 33)
+      rect(0, j, w, 1, mix('#fbf9f5', sky, dusk))
+    }
+    // Low, broken banks of illuminated cloud. Keep terrain randomness independent.
+    ctx.globalAlpha = dusk * 0.68
+    for (let i = 0; i < Math.ceil(w / 48); i++) {
+      const cx = (i * 83 + 24) % w,
+        cy = 8 + ((i * 13) % 46)
+      rect(cx - 22, cy, 39, 1, '#ffe4b6')
+      rect(cx - 12, cy - 2, 24, 2, '#ffcf9c')
+      rect(cx + 11, cy + 3, 14, 1, '#ffe4b6')
+    }
+    ctx.globalAlpha = 1
+  }
   if (dark)
     for (let i = 0; i < w / 5; i++)
       rect(random() * w, random() * water, 1, 1, random() > 0.85 ? '#d7e7ff' : '#566078')
-  disk(sun, water - 53, radius, dark ? '#bbd7ff' : '#ff603f')
+  disk(sun, sunY, radius, dark ? '#bbd7ff' : mix('#ff603f', '#fff4ba', dusk))
   if (dark) disk(sun - 5, water - 58, radius - 2, 0)
   for (let i = 0; i < w / 40; i++) {
     const x = random() * w,
       y = water - 36 - random() * 57
     if (Math.abs(x - w / 2) < w * 0.17) continue
     for (let j = 0; j < 6; j++) rect(x + random() * 24, y + random() * 5, 3 + random() * 17, 1, 1)
+  }
+  if (dusk) {
+    ctx.globalAlpha = 0.82 * dusk
+    rect(sun - radius - 7, sunY + 6, radius + 8, 1, '#ffaf6e')
+    rect(sun + 4, sunY + 10, radius + 8, 1, '#ff9960')
+    ctx.globalAlpha = 1
   }
   // Stepped contours of the caldera, with strata on its slopes.
   for (let k = 0; k < 3; k++) {
@@ -63,11 +121,19 @@ export function landscape(ctx, w, h, dark) {
       Math.abs(x - sun) < 13 && random() > 0.53
         ? dark
           ? '#b7dbff'
-          : '#ff936d'
+          : mix('#ff936d', '#fff0ae', dusk)
         : random() > 0.65
           ? 3
           : 2,
     )
+  }
+  if (dusk) {
+    ctx.globalAlpha = dusk
+    for (let j = 0; j < 21; j += 2) {
+      const half = Math.round((1 - j / 30) * radius * 0.8)
+      rect(sun - half + Math.sin(j * 4) * 3, water + j, half * 2, 1, j % 4 ? '#ffdd8d' : '#fff0b2')
+    }
+    ctx.globalAlpha = 1
   }
   function meru(x, y, n, s, c) {
     rect(x - s * 3, y - 8 - n * 6 * s, 6 * s, 8 + n * 6 * s, c)
@@ -121,45 +187,75 @@ export function landscape(ctx, w, h, dark) {
     rect(x, b - random() * 4 * (edge < w * 0.23 ? 1 : 0.25), 1, h - b + 4, 8)
     if (random() > 0.64) rect(x, floor + 2, 2, 1, 6)
   }
+  return { sun, sunY, sky: colors[0] }
 }
 
-const player = [
-  '....kk..k.....',
-  '...kkkkkkk.k..',
-  '..kkkkkkkkkk..',
-  '.kkkkkkkkkk...',
-  '..kkkwwwkwk...',
-  '..kkwwwwkwk...',
-  '...kwwwwww....',
-  '..rrrrrrrrr...',
-  '....kwwwwk....',
-  '...wkkwwkkw...',
-  '....kkkkkk....',
-  '....kk..kk....',
-  '...kkk..kkk...',
-]
-export function sprite(ctx, x, y, frame, dark, walking) {
-  const palette = {
-    k: dark ? '#e0ecff' : '#091634',
-    r: dark ? '#ff9865' : '#ff4b21',
-    w: dark ? '#0a1740' : '#fff',
+// Draw around the center of a 40 by 28 pixel canvas.
+export function sprite(ctx, clock, dark, walking, mood, flying) {
+  const ink = '#0b1830',
+    skin = '#fff2d9',
+    scarf = dark ? '#ff9865' : '#ff5226'
+  function block(x, y, w, h, color = ink) {
+    ctx.fillStyle = color
+    ctx.fillRect(x, y, w, h)
   }
-  const map = player
-  const dot = (x, y, c) => {
-    ctx.fillStyle = c
-    ctx.fillRect(x, y, 1, 1)
+  const wave = Math.round(Math.sin(clock * 0.015) * 2)
+  const stride = walking ? Math.round(Math.sin(clock * 0.023) * 2) : 0
+  const panic = flying || mood === 'mountain'
+  const dizzy = mood === 'spin'
+  const blink = clock % 3600 > 3460 || mood === 'light' || mood === 'land'
+  const happy = ['hello', 'water', 'glow', 'birds', 'moon'].includes(mood)
+  // Legs and arms swing independently of the head.
+  for (const side of [-1, 1]) {
+    const ankle = 20 + side * (flying ? 5 : 3 + stride)
+    const foot = flying ? 23 + side * wave : 25
+    block(ankle - 1, 21, 3, foot - 20)
+    block(ankle - 1 + (side < 0 ? -1 : 0), foot, 4, 2, dark ? '#c8dcff' : ink)
+    const raised = panic || (side === 1 && mood === 'hello')
+    const handY = raised ? 14 + side * wave : 20 + side * stride
+    block(19 + side * 6, 17, 3, 3)
+    block(19 + side * 8, Math.min(handY, 17), 3, Math.abs(handY - 17) + 2)
+    block(19 + side * 8, handY, 3, 2, skin)
   }
-  for (let i = 0; i < 10; i++) {
-    const lift = Math.round(Math.sin(i * 0.6 + frame * 0.01) * i * 0.18)
-    dot(x + 2 - i, y - 6 + lift, palette.r)
-    dot(x + 2 - i, y - 5 + lift, palette.r)
+  block(15, 16, 11, 7)
+  block(17, 17, 7, 4, '#faf8f4')
+  block(12, 5, 17, 10)
+  block(14, 3, 13, 13)
+  block(14, 7, 13, 8, skin)
+  block(15, 14, 11, 2, skin)
+  block(11, 5, 18, 3)
+  block(12, 2, 4, 4)
+  block(16, 1, 4, 4)
+  block(22, 2, 6, 4)
+  block(26, 4, 4, 3)
+  block(14, 7, 2, 3)
+  block(17, 7, 3, 2)
+  block(23, 7, 2, 1)
+  block(14, 4, 6, 1, '#314564')
+  for (const eye of [17, 24]) {
+    if (dizzy) {
+      for (let i = -1; i <= 1; i++) {
+        block(eye + i, 11 + i, 1, 1)
+        block(eye - i, 11 + i, 1, 1)
+      }
+    } else if (blink || happy) {
+      block(eye - 1, 11, 3, 1)
+      if (happy) block(eye, 10, 1, 1)
+    } else block(eye - 1, 10, 2, panic ? 3 : 2)
+    block(eye - 2, 13, 3, 1, '#ffab87')
   }
-  map.forEach((row, j) =>
-    [...row].forEach((p, i) => {
-      if (p === '.') return
-      const stride =
-        walking && j >= 11 ? Math.round(Math.sin(frame * 0.025) * (j - 10)) * (i < 7 ? 1 : -1) : 0
-      dot(x + i + stride, y - map.length + j, palette[p])
-    }),
-  )
+  if (panic) block(19, 13, 3, 3)
+  else {
+    block(19, 14, 3, 1)
+    if (!blink) {
+      block(18, 13, 1, 1)
+      block(22, 13, 1, 1)
+    }
+  }
+  for (let i = 0; i < 13; i++) {
+    const flutter = Math.round(Math.sin(i * 0.49 + clock * 0.009) * i * 0.17)
+    block(15 - i, 16 + flutter + (flying ? Math.round(i * 0.4) : 0), 1, 2, scarf)
+  }
+  block(13, 16, 15, 2, scarf)
+  block(14, 17, 3, 2, '#ff9b60')
 }

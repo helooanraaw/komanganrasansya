@@ -1,3 +1,4 @@
+import { responsivePhoto } from '../lib/imageUtils'
 import { isVideo, projectCover } from '../lib/portfolio'
 const designs = {
   'Api Banaspati': {
@@ -99,7 +100,7 @@ export default function Cover({ item }) {
     return isVideo(cover) ? (
       <video muted playsInline preload="metadata" src={cover} />
     ) : (
-      <img src={cover} loading="lazy" alt={item.title} />
+      <img {...responsivePhoto(cover, '(max-width:700px) 92vw, 56vw')} loading="lazy" alt={item.title} />
     )
   const design = designs[item.title]
   if (!design)

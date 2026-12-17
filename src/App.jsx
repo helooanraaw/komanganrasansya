@@ -15,6 +15,7 @@ import ProjectDetail from './pages/ProjectDetail'
 import Login from './pages/Login'
 import ProtectedRoute from './components/layout/ProtectedRoute'
 import AdminLayout from './components/layout/AdminLayout'
+const MusicManager = lazy(() => import('./pages/admin/MusicManager'))
 const TextManager = lazy(() => import('./pages/admin/TextManager'))
 const CollectionManager = lazy(() => import('./pages/admin/CollectionManager'))
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
@@ -73,6 +74,7 @@ const router = createBrowserRouter(
       >
         <Route index element={<Dashboard />} />
         <Route path="profile" element={<TextManager />} />
+        <Route path="music" element={<MusicManager />} />
         <Route path="gallery" element={<CollectionManager key="gallery" table="gallery" />} />
         <Route
           path="achievements"

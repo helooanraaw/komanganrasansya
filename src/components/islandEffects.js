@@ -2,7 +2,7 @@ const tau = Math.PI * 2
 const fract = (n) => n - Math.floor(n)
 const random = (i) => fract(Math.sin(i * 121.5 + 92) * 9753)
 const round = Math.round
-export function drawSky(ctx, w, clock, dark, effects, reduced) {
+export function drawSky(ctx, w, clock, dark, effects, reduced, { sun, sunY }) {
   const dot = (x, y, c, s = 1) => {
     ctx.fillStyle = c
     ctx.fillRect(round(x), round(y), s, s)
@@ -35,8 +35,7 @@ export function drawSky(ctx, w, clock, dark, effects, reduced) {
   for (const [kind, t] of Object.entries(effects)) {
     if (kind === 'anchor') continue
     const peak = w * 0.32,
-      compact = w < 280,
-      sun = w * (compact ? 0.6 : 0.715)
+      compact = w < 280
     ctx.globalAlpha = Math.min(1, t * 8, (1 - t) * 4)
     if (kind === 'mountain') {
       if (t < 0.18) {
@@ -75,7 +74,8 @@ export function drawSky(ctx, w, clock, dark, effects, reduced) {
       const wave = Math.min(1, t * 2)
       const r = edge + 14 * wave * (2 - wave)
       ctx.globalAlpha = Math.sin(wave * Math.PI) * 0.8
-      for (let a = 0; a < tau; a += 0.025) dot(sun + r * Math.cos(a), 29 + r * Math.sin(a), dark ? pale : '#ffb286')
+      for (let a = 0; a < tau; a += 0.025)
+        dot(sun + r * Math.cos(a), sunY + r * Math.sin(a), dark ? pale : '#ffb286')
       ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 4)
       if (dark) {
         for (let i = 0; i < 6; i++) {
@@ -93,7 +93,7 @@ export function drawSky(ctx, w, clock, dark, effects, reduced) {
           const growth = Math.sin(Math.PI * Math.min(1, t * 1.1)) ** 0.65
           const radius = edge + 1 + growth * 5
           for (let k = 0; k < Math.round(growth * (i % 2 ? 3 : 7)); k++)
-            dot(sun + (radius + k) * Math.cos(a), 29 + (radius + k) * Math.sin(a), ember)
+            dot(sun + (radius + k) * Math.cos(a), sunY + (radius + k) * Math.sin(a), ember)
         }
       }
     }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { landscape, sprite } from './pixelLandscape'
+import { landscape, sprite, duskLevel } from './pixelLandscape'
 import { drawSky } from './islandEffects'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -27,6 +27,7 @@ function setup(root, dark, say) {
   const birds = root.querySelector('.birds')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const effects = {}
+  let sky, lastDusk
   let elapsed = 0,
     clock = 0,
     last = 0,
@@ -42,6 +43,9 @@ function setup(root, dark, say) {
     unit = 1,
     width = 0,
     rest = 0
+  let mood = 'hi',
+    angle = 0,
+    facing = 1
   let anchor = 0.5,
     timeout,
     airborne = false,
@@ -54,9 +58,14 @@ function setup(root, dark, say) {
     if (key === 'lift' || key === 'spin') airborne = true
     else if (airborne) return
     clearTimeout(timeout)
+    mood = key
     say(key)
     if (airborne) return
-    timeout = setTimeout(() => say('hi'), 2800)
+    timeout = setTimeout(() => {
+      mood = 'hi'
+      say('hi')
+      schedule()
+    }, 2800)
   }
   function react(kind, point) {
     if (kind === 'water') anchor = clamp(point ?? 0.39, 0.26, 0.74)
@@ -77,7 +86,7 @@ function setup(root, dark, say) {
       else active[kind] = reduced ? 0.35 : t
     }
     ctx.clearRect(0, 0, fg.width, 110)
-    const { bx, by } = drawSky(ctx, fg.width, clock, dark, active, reduced)
+    const { bx, by } = drawSky(ctx, fg.width, clock, dark, active, reduced, sky)
     birds.style.left = (bx / fg.width) * 100 + '%'
     birds.style.top = (by / 110) * 100 + '%'
     const scared = active.mountain > 0.09
@@ -115,16 +124,27 @@ function setup(root, dark, say) {
           unit *
           6
         : 0
+
     const left = x * width
+    const float = drag && airborne && !reduced ? Math.sin(clock * 0.005) * 3 : 0
+    angle += (turn - angle) * (reduced ? 1 : 1 - Math.exp(-dt * 0.014))
+    if (Math.abs(oldX - x) > 0.00008) facing = oldX > x ? -1 : 1
+    if (y < 0) {
+      const size = Math.max(3, 9 + y / 70)
+      ctx.fillStyle = 'rgba(11,24,48,.45)'
+      ctx.fillRect(Math.round(x * fg.width - size / 2), 103, Math.round(size), 1)
+    }
     traveler.style.left = left + 'px'
-    traveler.style.top = ground + y - lift + 'px'
+    traveler.style.top = ground + y - lift + float + 'px'
     traveler.style.setProperty('--bubble', clamp(left, 84, width - 84) - left + 'px')
-    avatar.style.transform = 'rotate(' + turn + 'deg)'
-    art.clearRect(0, 0, 32, 20)
+    avatar.style.transform = 'rotate(' + (angle + float * 1.2) + 'deg)'
+    art.clearRect(0, 0, 40, 28)
     art.save()
-    art.translate(16, 0)
-    if (!drag && oldX > x) art.scale(-1, 1)
-    sprite(art, -7, 17, clock, dark, !!drag || scared || Math.abs(oldX - x) > 0.00008)
+    if (facing < 0) {
+      art.translate(40, 0)
+      art.scale(-1, 1)
+    }
+    sprite(art, clock, dark, scared || Math.abs(oldX - x) > 0.00008, mood, airborne)
     art.restore()
     if (!reduced || Object.keys(effects).length || drag) schedule()
   }
@@ -139,7 +159,7 @@ function setup(root, dark, say) {
       originY: y,
       dx: 0,
       dy: 0,
-      min: root.closest('.opening').getBoundingClientRect().top - bounds.top - ground + 78,
+      min: root.closest('.opening').getBoundingClientRect().top - bounds.top - ground + 98,
     }
     traveler.setPointerCapture(e.pointerId)
     window.addEventListener('wheel', wheel, { ...options, passive: false })
@@ -155,11 +175,20 @@ function setup(root, dark, say) {
     ignoreClick = true
     x = clamp(drag.originX + dx / width, 32 / width, 1 - 32 / width)
     y = clamp(drag.originY + dy, drag.min, 0)
-    const a = Math.atan2(dy - drag.dy, dx - drag.dx)
+    // A straight pull tilts the body. Accumulate rotation only along a curved gesture.
+    const vx = dx - drag.dx,
+      vy = dy - drag.dy
+    if (Math.hypot(vx, vy) < 4) {
+      schedule()
+      return
+    }
+    const a = Math.atan2(vy, vx)
     if (drag.angle != null) {
       const delta = a - drag.angle
-      turn += (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI + (dx - drag.dx) * 0.55
-    } else turn = dx * 0.65
+      const bend = Math.atan2(Math.sin(delta), Math.cos(delta))
+      if (Math.abs(bend) < 2.3) turn += (bend * 180) / Math.PI
+    }
+    turn += (Math.tanh(dx / 90) - Math.tanh(drag.dx / 90)) * 24
     drag.angle = a
     drag.dx = dx
     drag.dy = dy
@@ -176,6 +205,7 @@ function setup(root, dark, say) {
     if (ignoreClick) {
       rest = elapsed + 1800
       turn = (((turn % 360) + 540) % 360) - 180
+      angle = turn + ((((angle - turn) % 360) + 540) % 360) - 180
     }
     schedule()
   }
@@ -235,16 +265,37 @@ function setup(root, dark, say) {
     traveler.addEventListener(type, up, options)
   traveler.addEventListener('keydown', key, options)
 
+  const intro = root.closest('.intro')
+  function paintSky(force = false) {
+    const dusk = dark ? 0 : duskLevel()
+    if (!force && dusk === lastDusk) return
+    lastDusk = dusk
+    sky = landscape(bg.getContext('2d'), bg.width, 110, dark, dusk)
+    root.toggleAttribute('data-dusk', dusk > 0)
+    intro.style.setProperty('--sky-top', sky.sky)
+    intro.style.setProperty('--sky-depth', bg.clientHeight + 'px')
+    root.style.setProperty('--sun-height', (sky.sunY / 110) * 100 + '%')
+    root.style.setProperty('--sun-left', (sky.sun / bg.width) * 100 + '%')
+    schedule()
+  }
+  const skyTimer = dark ? null : setInterval(() => paintSky(), 30000)
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (!document.hidden) paintSky()
+    },
+    options,
+  )
   const size = new ResizeObserver(() => {
     width = bg.clientWidth
     unit = bg.clientHeight / 110
-    ground = 97 * unit
+    ground = 104 * unit - 13 * Math.min(2.6, Math.max(1.45, unit * 0.68))
     bg.width = fg.width = Math.max(116, Math.round(width / unit))
     bg.height = fg.height = 110
     root.style.setProperty('--unit', unit + 'px')
+    root.style.setProperty('--pixel', Math.min(2.6, Math.max(1.45, unit * 0.68)) + 'px')
     root.classList.toggle('compact', bg.width < 280)
-    landscape(bg.getContext('2d'), bg.width, 110, dark)
-    schedule()
+    paintSky(true)
   })
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
@@ -256,6 +307,7 @@ function setup(root, dark, say) {
   return () => {
     clearTimeout(timeout)
     cancelAnimationFrame(frame)
+    clearInterval(skyTimer)
     observer.disconnect()
     size.disconnect()
     listeners.abort()
@@ -281,7 +333,7 @@ export default function Island({ prefs: { dark, t } }) {
         className="traveler"
         aria-label={t('Anra, seret atau gunakan tombol panah', 'Anra, drag or use arrow keys')}
       >
-        <canvas width="32" height="20" aria-hidden="true" />
+        <canvas width="40" height="28" aria-hidden="true" />
         <span data-mood={line} key={line} aria-live="polite">
           {t(...messages[line])}
         </span>

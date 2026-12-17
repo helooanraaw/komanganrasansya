@@ -2,6 +2,7 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import {
   Languages,
+  Music2,
   Award,
   Images,
   LayoutDashboard,
@@ -28,6 +29,7 @@ export default function AdminLayout() {
     { to: '/admin/projects', icon: FolderKanban, label: 'Proyek' },
     { to: '/admin/experience', icon: Briefcase, label: 'Pengalaman' },
     { to: '/admin/achievements', icon: Award, label: 'Pencapaian' },
+    { to: '/admin/music', icon: Music2, label: 'Musik' },
     { to: '/admin/gallery', icon: Images, label: 'Galeri' },
     { to: '/admin/skills', icon: Code2, label: 'Keahlian' },
     { to: '/admin/profile-images', icon: ImageIcon, label: 'Foto Profil' },

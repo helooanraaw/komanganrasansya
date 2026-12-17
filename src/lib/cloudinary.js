@@ -1,15 +1,26 @@
 import { supabase } from './supabase'
 import { compressImage } from './imageUtils'
 
+export const audioFormats = ['flac', 'mp3', 'm4a', 'wav', 'ogg', 'aac']
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const GALLERY_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime']
 
 export async function uploadMedia(
   file,
-  { folder = 'gallery', allowVideo = false, maxWidth = 1600, quality = 0.8 } = {},
+  { folder = 'gallery', allowVideo = false, maxWidth = 1600, quality = 0.84 } = {},
 ) {
-  const isVideo = allowVideo && VIDEO_TYPES.includes(file.type)
+  const audio = folder === 'music' && allowVideo
+  if (
+    audio &&
+    (!audioFormats.includes(file.name.split('.').pop().toLowerCase()) ||
+      !file.size ||
+      (file.type &&
+        !file.type.startsWith('audio/') &&
+        !['application/ogg', 'application/octet-stream', 'video/mp4'].includes(file.type)))
+  )
+    throw new Error('Pilih file audio yang didukung.')
+  const isVideo = audio || (allowVideo && VIDEO_TYPES.includes(file.type))
   const allowedImages = folder === 'gallery' ? GALLERY_IMAGE_TYPES : IMAGE_TYPES
   if (!isVideo && !allowedImages.includes(file.type)) {
     throw new Error(
@@ -42,14 +53,26 @@ export async function uploadMedia(
   body.append('file', fileToUpload)
   const resourceType = isVideo ? 'video' : 'image'
   const response = await fetch(
-    'https://api.cloudinary.com/v1_1/' +
-      encodeURIComponent(cloudName) +
-      '/' +
-      resourceType +
-      '/upload',
+    'https://api.cloudinary.com/v1_1/' + encodeURIComponent(cloudName) + '/' + resourceType + '/upload',
     { method: 'POST', body },
   )
-  const result = await response.json()
+  const result = await response.json().catch(() => ({}))
+  if (response.status === 413)
+    throw new Error('File melebihi batas unggahan Cloudinary. Coba MP3 atau file lebih kecil.')
+  // Cloudinary also reports an attached album picture as a video stream.
+  const codec = result.video?.codec?.toLowerCase()
+  const movingVideo = codec && !['mjpeg', 'jpeg', 'png', 'webp', 'bmp', 'gif', 'flac'].includes(codec)
+  if (
+    audio &&
+    response.ok &&
+    result.public_id === params.public_id &&
+    movingVideo &&
+    result.format !== 'flac' &&
+    result.audio?.codec !== 'flac'
+  ) {
+    await deleteCloudinaryAsset({ publicId: params.public_id, resourceType: 'video' }).catch(() => {})
+    throw new Error('Berkas berisi trek video. Pilih versi audio lagu.')
+  }
   if (!response.ok || !result.secure_url || result.public_id !== params.public_id)
     throw new Error(result.error?.message || 'Unggah ke Cloudinary gagal.')
   return { image_url: result.secure_url, cloudinary_public_id: result.public_id }
@@ -60,7 +83,7 @@ export async function uploadGalleryPhoto(file) {
 }
 
 const CLOUDINARY_URL_PATTERN =
-  /^https:\/\/res\.cloudinary\.com\/[^/]+\/(image|video)\/upload\/(?:v\d+\/)?(portfolio\/(?:gallery|projects|profiles)\/[a-zA-Z0-9_-]+)(?:\.[a-zA-Z0-9]+)?(?:\?.*)?$/
+  /^https:\/\/res\.cloudinary\.com\/[^/]+\/(image|video)\/upload\/(?:v\d+\/)?(portfolio\/(?:gallery|projects|profiles|music)\/[a-zA-Z0-9_-]+)(?:\.[a-zA-Z0-9]+)?(?:\?.*)?$/
 
 export function parseCloudinaryUrl(url) {
   if (typeof url !== 'string' || !url) return null
@@ -92,7 +115,6 @@ export async function deleteCloudinaryAsset({ publicId, url, resourceType } = {}
     }),
   })
   const data = await response.json().catch(() => null)
-  if (!response.ok)
-    throw new Error(data?.error || 'Gagal menghapus aset di Cloudinary.')
+  if (!response.ok) throw new Error(data?.error || 'Gagal menghapus aset di Cloudinary.')
   return data
 }

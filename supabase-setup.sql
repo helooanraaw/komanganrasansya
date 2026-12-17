@@ -71,6 +71,18 @@ CREATE TABLE IF NOT EXISTS public.gallery (
   created_at timestamptz DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS public.music_tracks (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ title text NOT NULL CHECK (length(trim(title)) > 0),
+ artist text NOT NULL CHECK (length(trim(artist)) > 0),
+ album text NOT NULL DEFAULT '',
+ audio_url text NOT NULL CHECK (audio_url LIKE 'https://res.cloudinary.com/%/video/upload/%'),
+ cover_url text NOT NULL DEFAULT '',
+ lyrics text NOT NULL DEFAULT '' CHECK (length(lyrics)<=120000),
+ sort_order integer NOT NULL DEFAULT 0,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS public.profile (
   id smallint PRIMARY KEY DEFAULT 1 CHECK(id=1),
   intro text NOT NULL,
@@ -84,6 +96,8 @@ ALTER TABLE public.experiences ADD COLUMN IF NOT EXISTS en jsonb NOT NULL DEFAUL
 ALTER TABLE public.gallery
   ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS cloudinary_public_id text;
+ALTER TABLE public.profile ADD COLUMN IF NOT EXISTS listenbrainz_user text, ADD COLUMN IF NOT EXISTS music_picks text;
+ALTER TABLE public.profile ADD COLUMN IF NOT EXISTS spotify_url text DEFAULT 'https://open.spotify.com/playlist/5KlJLq6QyiuBWvwmnC3kvi';
 ALTER TABLE public.gallery ADD COLUMN IF NOT EXISTS en jsonb NOT NULL DEFAULT '{}';
 ALTER TABLE public.achievements ADD COLUMN IF NOT EXISTS en jsonb NOT NULL DEFAULT '{}';
 
@@ -100,7 +114,7 @@ DO $policies$
 DECLARE
   t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['projects','experiences','skills','profile_images','achievements','gallery','profile'] LOOP
+  FOREACH t IN ARRAY ARRAY['projects','experiences','skills','profile_images','achievements','gallery','profile','music_tracks'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
     EXECUTE format('REVOKE ALL ON public.%I FROM anon, authenticated',t);
     EXECUTE format('GRANT SELECT ON public.%I TO anon, authenticated',t);

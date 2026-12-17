@@ -118,7 +118,7 @@ export default function ProjectsManager() {
       folder: 'projects',
       allowVideo: true,
       maxWidth: 1600,
-      quality: 0.8,
+      quality: 0.86,
     })
     return image_url
   }
@@ -145,8 +145,8 @@ export default function ProjectsManager() {
       }
 
       if (galleryFiles.length > 0) {
-        const uploadPromises = Array.from(galleryFiles).map((file) => handleUploadImage(file))
-        const uploadedUrls = await Promise.all(uploadPromises)
+        const uploadedUrls = []
+        for (const file of galleryFiles) uploadedUrls.push(await handleUploadImage(file))
         finalGalleryImages = [...finalGalleryImages, ...uploadedUrls.filter(Boolean)]
       }
 

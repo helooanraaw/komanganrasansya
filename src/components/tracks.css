@@ -1,0 +1,492 @@
+.turntable {
+  display: grid;
+  grid-template-columns: 39% 50%;
+  justify-content: space-between;
+  align-items: center;
+}
+.deck,
+.queue {
+  min-width: 0;
+}
+.deck {
+  position: relative;
+}
+.track-wait {
+  position: absolute;
+  top: 100%;
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  animation: album-in 0.3s 0.35s both;
+}
+.disc-case {
+  transition: scale 0.65s cubic-bezier(0.2, 0.75, 0.2, 1);
+  scale: 0.965;
+  transform-origin: center;
+
+  position: relative;
+  width: 69%;
+  aspect-ratio: 1;
+  isolation: isolate;
+  animation: album-in 0.55s ease both;
+}
+.is-playing .disc-case {
+  scale: 1;
+}
+.disc-case img,
+.record-placeholder {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4%;
+  box-shadow:
+    0 20px 42px -14px #10244255,
+    0 2px 6px #10244212;
+}
+.record-placeholder {
+  display: grid;
+  place-items: center;
+  background: #244873;
+  color: #ffb17b;
+}
+.record-disc {
+  position: absolute;
+  z-index: -1;
+  inset: 3% -42% 3% auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff 2%, #fa744d 2% 29%, transparent 29%),
+    conic-gradient(from 25deg, transparent, #fff3, transparent 45%, #fff2, transparent),
+    repeating-radial-gradient(circle, #091326 0 3px, #20304a 3px 4px);
+  animation: disc-spin 7s linear infinite paused;
+}
+.record-disc.spinning {
+  animation-play-state: running;
+}
+@keyframes disc-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.song-name {
+  margin: 30px 0 12px;
+  animation: album-in 0.55s ease both;
+}
+.folio .song-name h3 {
+  font-size: clamp(26px, 2.55vw, 44px);
+}
+.song-name p,
+.queue small,
+.scrubber,
+.queue button span:first-child {
+  color: var(--muted);
+}
+.scrubber,
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.scrubber span {
+  white-space: nowrap;
+}
+.scrubber input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  height: 36px;
+  appearance: none;
+  cursor: pointer;
+  background: linear-gradient(
+      to right,
+      var(--ink) var(--elapsed),
+      color-mix(in srgb, var(--ink) 15%, transparent) var(--elapsed)
+    )
+    center/100% 4px no-repeat;
+}
+.scrubber input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+  border-radius: 50%;
+  transition: transform 0.22s;
+}
+.scrubber input:hover::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+.scrubber input::-moz-range-thumb {
+  background: var(--ink);
+  border: 0;
+}
+.scrubber span {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.song-name p {
+  margin-top: 5px;
+}
+.transport .view-toggle {
+  position: absolute;
+  left: 0;
+}
+.transport button {
+  transition:
+    transform 0.25s,
+    color 0.25s;
+  display: grid;
+  place-items: center;
+}
+.transport button:active {
+  transform: scale(0.88);
+}
+.transport button:not(.volume, .view-toggle) svg {
+  fill: currentColor;
+  stroke-width: 1.3;
+}
+.transport .play-song:hover {
+  transform: scale(1.06);
+}
+.transport .play-song:active {
+  transform: scale(0.94);
+}
+
+.transport {
+  position: relative;
+  justify-content: center;
+  margin: 12px 0;
+}
+.transport button {
+  padding: 13px;
+}
+.transport .play-song {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 18px;
+  border-radius: 50%;
+}
+.transport .volume {
+  position: absolute;
+  right: 0;
+}
+.transport button:not(.play-song):hover,
+.queue ol button:hover,
+.queue ol button[aria-current='true'] {
+  color: var(--accent);
+}
+
+.queue ol {
+  max-height: clamp(320px, 39vw, 600px);
+  overflow: auto;
+  scrollbar-width: thin;
+  animation: album-in 0.5s ease both;
+}
+.queue ol button {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 13px 12px;
+  border-radius: 12px;
+  font:
+    550 clamp(19px, 1.6vw, 28px)/1.2 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: -0.035em;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.queue ol button:hover,
+.queue ol button[aria-current='true'] {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.queue ol button img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.queue ol button svg {
+  fill: currentColor;
+  margin-right: 6px;
+}
+.track-number {
+  text-align: center;
+}
+.queue ol .track-number,
+.queue small {
+  display: block;
+  font:
+    450 14px/1.55 'Inter Variable',
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.queue button:focus-visible {
+  outline-offset: -3px;
+}
+.verses.lyric-roll,
+.verses.plain-lyrics {
+  --window: 270px;
+  position: relative;
+  height: var(--window);
+  overflow: auto;
+  overflow-anchor: none;
+  scroll-behavior: auto;
+  padding: 0;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 17%, #000 83%, transparent);
+  animation: words-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  font:
+    650 clamp(22px, 2vw, 32px)/1.23 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: -0.036em;
+  color: var(--ink);
+}
+.queue .verses.lyric-roll,
+.queue .verses.plain-lyrics {
+  --window: clamp(385px, 42vw, 655px);
+  font-size: clamp(26px, 2.75vw, 46px);
+}
+.verses.plain-lyrics {
+  white-space: pre-line;
+  padding: calc(var(--window) * 0.15) 0;
+  font-weight: 500;
+  line-height: 1.48;
+}
+.verses.lyric-roll::before,
+.verses.lyric-roll::after {
+  content: '';
+  display: block;
+  height: calc(var(--window) / 2);
+}
+
+.verses.lyric-roll > * {
+  display: block;
+  width: 100%;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-wrap: pretty;
+  padding: 0.34em 0.12em;
+  color: inherit;
+  opacity: 0.36;
+  filter: blur(2.6px);
+  transform: scale(0.94);
+  transform-origin: left center;
+  transition:
+    opacity 0.45s,
+    filter 0.46s,
+    transform 0.58s cubic-bezier(0.19, 0.8, 0.22, 1);
+}
+.verses.lyric-roll > .near {
+  opacity: 0.55;
+  filter: blur(1.35px);
+  transform: scale(0.965);
+}
+.verses.lyric-roll.browsing > * {
+  opacity: 0.68;
+  filter: none;
+}
+.verses.lyric-roll > .current,
+.verses.lyric-roll > button:focus-visible {
+  opacity: 1;
+  filter: none;
+  transform: scale(1);
+  font-weight: inherit;
+}
+@media (hover: hover) {
+  .verses.lyric-roll > button:hover {
+    opacity: 1;
+    filter: none;
+    font-weight: inherit;
+  }
+}
+@keyframes words-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 700px) {
+  .turntable {
+    display: block;
+  }
+  .disc-case {
+    width: min(58%, 245px);
+    margin-left: 8%;
+  }
+  .song-name {
+    margin-top: 22px;
+  }
+  .transport {
+    gap: 6px;
+    margin: 2px 0;
+  }
+  .queue {
+    min-height: clamp(245px, 36svh, 350px);
+    margin-top: 18px;
+  }
+  .queue .verses.lyric-roll,
+  .queue .verses.plain-lyrics {
+    --window: clamp(245px, 36svh, 350px);
+    font-size: clamp(23px, 6.6vw, 30px);
+  }
+  .queue ol button {
+    gap: 12px;
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turntable .disc-case {
+    scale: 1;
+  }
+  .turntable *,
+  .verses.lyric-roll,
+  .verses.lyric-roll > * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .verses.lyric-roll > * {
+    filter: none;
+    transform: none;
+  }
+}
+
+/* The sleeve is the play surface until a song is chosen. */
+.deck-reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.65s cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 0.4s 0.16s;
+}
+.deck-reveal > div {
+  overflow: hidden;
+  min-height: 0;
+}
+.deck-reveal[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.turntable .disc-case {
+  transition:
+    scale 0.65s var(--ease-out-expo),
+    rotate 0.75s var(--ease-out-expo),
+    translate 0.75s var(--ease-out-expo);
+}
+.browsing-albums .disc-case {
+  rotate: -6deg;
+  translate: 7% 0;
+  scale: 1.02;
+}
+.turntable .deck {
+  transition: padding 0.65s var(--ease-out-expo);
+}
+.turntable:not(.browsing-albums) .disc-case img {
+  animation: album-in 0.52s var(--ease-out-expo) both;
+}
+.browsing-albums .deck {
+  padding-block: 6%;
+}
+.browsing-albums .record-disc {
+  rotate: 14deg;
+}
+.browsing-albums .disc-case :is(img, .record-placeholder) {
+  animation: sleeve-change 0.52s var(--ease-out-expo) both;
+}
+@keyframes sleeve-change {
+  from {
+    opacity: 0.45;
+    transform: translateX(-5%) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.folio .cover-play {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: grid;
+  place-items: end start;
+  padding: 6%;
+}
+.cover-play svg {
+  rotate: 6deg;
+  color: #102442;
+  width: clamp(48px, 5vw, 78px);
+  height: auto;
+  padding: 5%;
+  background: #fbf9f5;
+  border-radius: 50%;
+  transition: transform 0.4s var(--ease-out-expo);
+}
+.cover-play:hover svg {
+  transform: scale(1.1);
+}
+.browsing-albums .queue ol button {
+  grid-template-columns: 2ch minmax(0, 1fr) auto;
+  gap: clamp(12px, 2vw, 34px);
+  background: none;
+  font-size: clamp(28px, 3.15vw, 54px);
+  letter-spacing: -0.052em;
+  padding: clamp(14px, 1.5vw, 28px) 4px;
+  color: var(--muted);
+  transition: color 0.32s;
+}
+.browsing-albums .queue ol button[data-preview='true'] {
+  color: var(--ink);
+}
+.browsing-albums .queue ol button[data-preview='true'] :is(.track-number, svg) {
+  color: var(--accent);
+}
+.browsing-albums .queue ol button span:nth-child(2) {
+  transition: translate 0.45s var(--ease-out-expo);
+}
+.browsing-albums .queue ol button[data-preview='true'] span:nth-child(2) {
+  translate: 5px 0;
+}
+.browsing-albums .queue small {
+  margin-top: 5px;
+  font-size: clamp(14px, 1.15vw, 18px);
+}
+.browsing-albums .queue .track-number {
+  font-variant-numeric: tabular-nums;
+  justify-self: start;
+}
+.browsing-albums .queue li {
+  animation: album-in 0.6s var(--ease-out-expo) both;
+  animation-delay: calc(min(var(--i), 6) * 65ms);
+}
+@media (max-width: 700px) {
+  .browsing-albums .disc-case {
+    translate: 0;
+  }
+  .browsing-albums .queue ol button {
+    font-size: clamp(23px, 6vw, 32px);
+  }
+  .browsing-albums .queue {
+    min-height: 0;
+  }
+  .cover-play svg {
+    padding: 7%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turntable .disc-case,
+  .browsing-albums .queue li {
+    animation: none;
+    transition: none;
+  }
+}

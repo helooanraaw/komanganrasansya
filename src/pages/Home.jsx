@@ -1,3 +1,5 @@
+import Music from '../components/Music'
+import { spotifyItem } from '../lib/spotify'
 import Disclosure from '../components/Disclosure'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -86,6 +88,8 @@ export default function Home() {
   const prefs = usePreferences()
   const { t, en, dark } = prefs
   const [profile] = useCollection('profile', en)
+  const tracks = useCollection('music_tracks', false)
+  const music = spotifyItem(profile?.spotify_url)
   useChoreography()
   const projects = useCollection('projects', en)
   const experiences = useCollection('experiences', en)
@@ -105,7 +109,6 @@ export default function Home() {
             }}
           >
             <Link className="brand" viewTransition replace to="/">
-              <img src="/mark.svg" alt="" />
               Anra
             </Link>
             <nav className={open ? 'opened' : ''} onClick={() => setOpen(false)}>
@@ -183,6 +186,7 @@ export default function Home() {
               <GalleryGrid t={t} photos={photos.slice(0, 4)} />
             </section>
           )}
+          <Music tracks={tracks} item={music} t={t} />
         </div>
       </div>
       <footer id="kontak">
@@ -195,7 +199,7 @@ export default function Home() {
             <a href="https://www.linkedin.com/in/komanganrasansya">LinkedIn</a>
             <a href="https://www.instagram.com/kmnganrasansy_">Instagram</a>
             <a href="https://wa.me/6285792288058">WhatsApp</a>
-            <a href="https://open.spotify.com/playlist/5KlJLq6QyiuBWvwmnC3kvi">Spotify</a>
+            {music && <a href={music.url}>Spotify</a>}
             <Link viewTransition replace to="/" aria-label={t('Kembali ke atas', 'Back to top')}>
               <ArrowUp />
             </Link>

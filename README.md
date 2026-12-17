@@ -58,7 +58,7 @@ Setel `VITE_PORTFOLIO_OFFLINE=true` jika ingin melihat data bawaan tanpa Supabas
 3. Simpan rahasia hanya di server. Jangan beri awalan `VITE_` pada nilai Cloudinary, memasukkan rahasia ke Git, atau mengirimkannya lewat chat. [Tanda tangan unggahan](https://cloudinary.com/documentation/authentication_signatures) dibuat oleh [fungsi server](api/gallery-sign.js) setelah memeriksa token pengguna dan hak admin di Supabase. Browser menerima tanda tangan, nama cloud, parameter unggahan dan API key publik. API secret tetap di server.
 4. Hentikan lalu jalankan ulang `npm run dev`. Gunakan alamat yang muncul di terminal. Vite melayani `/api/gallery-sign` saat dev dan preview. Untuk Vercel, tambahkan ketujuh variabel di **Project Settings → Environment Variables** pada lingkungan yang dipakai, tandai API secret sebagai sensitif dan deploy ulang dari akar repo. Pastikan [fungsi Node](https://vercel.com/docs/functions/runtimes/node-js) ikut terpasang. Hosting statis yang hanya menyajikan `dist` memerlukan server terpisah untuk jalur API tersebut.
 5. Masuk di `/admin/login`, buka **Galeri → Tambah foto**. Isi judul dan cerita, pilih JPG, PNG atau WebP, atur urutan lalu simpan. Di **Profil & bahasa → Galeri**, tambahkan terjemahan bila perlu. Empat urutan pertama tampil di beranda. Buka `/gallery`, pilih foto dan periksa ceritanya. Gunakan tombol panah untuk berpindah dan Esc untuk menutup.
-6. Cek aset di Media Library dengan public ID berawalan `portfolio/gallery/`. Browser mengompresi gambar hingga sisi terpanjang 1600 piksel sebelum mengunggah. Supabase hanya menyimpan URL HTTPS, public ID, judul, cerita, terjemahan dan urutan galeri. Gambar lokal lama tetap berfungsi. Untuk memindahkannya, gunakan **Edit → Ganti gambar**. Foto profil dan media proyek tetap memakai penyimpanan sebelumnya.
+6. Cek aset di Media Library dengan public ID berawalan `portfolio/gallery/`. Browser mengompresi gambar hingga sisi terpanjang 1600 piksel sebelum mengunggah. Supabase hanya menyimpan URL HTTPS, public ID, judul, cerita, terjemahan dan urutan galeri. Gambar lokal lama tetap berfungsi. Untuk memindahkannya, gunakan **Edit → Ganti gambar**. Foto profil dan media proyek baru juga menggunakan Cloudinary.
 
 ### Jika unggahan gagal
 
@@ -67,3 +67,43 @@ Setel `VITE_PORTFOLIO_OFFLINE=true` jika ingin melihat data bawaan tanpa Supabas
 - **Respons HTML atau 404 dari API** — pastikan permintaan POST sampai ke fungsi server dan tidak diarahkan ke halaman React.
 - **Invalid Signature** — periksa pasangan key, secret, cloud name dan jam server.
 - Jika Cloudinary berhasil tetapi penyimpanan cerita gagal, coba **Simpan** lagi di formulir yang sama. Mengganti foto, membatalkan setelah unggah atau menghapus entri bisa meninggalkan aset di Cloudinary. Hapus secara manual hanya setelah memastikan aset tidak dipakai lagi.
+
+
+## Musik dan lirik
+
+### Unggah dari admin
+
+Buka **Musik → Tambah lagu** di /admin/music. Pilih FLAC, MP3, M4A, WAV, OGG atau AAC, lalu periksa pratinjau. Jika perlu, impor lirik UTF-8 berformat LRC atau TXT. Isi judul dan artis, pilih sampul persegi bila ada dan tentukan urutan. LRC bisa mengisi kolom judul, artis dan album yang masih kosong lewat tag ti, ar dan al. Klik baris lirik di pratinjau untuk memeriksa waktunya.
+
+Contoh LRC yang dapat disimpan sebagai lagu.lrc
+
+```text
+[ti:Sore di Sanur]
+[ar:Contoh audio]
+[al:Senja]
+[00:00.00]Langit berubah warna
+[00:03.00]Ombak datang
+[00:07.50]Di garis pantai
+```
+
+TXT tanpa penanda waktu hanya tampil sebagai teks. Lirik mengikuti posisi elemen audio saat diputar, dijeda atau digeser. Tidak ada pencarian lirik eksternal untuk lagu unggahan. Pilih Simpan lagu untuk memublikasikan. Hanya gunakan materi yang boleh dibagikan. Audio dan sampul dapat diakses publik. Perubahan pada beranda terlihat setelah memuat ulang.
+
+Saat memilih FLAC, admin membaca tag Vorbis untuk judul, artis, album dan lirik, serta blok PICTURE untuk sampul JPEG, PNG atau WebP. Lirik bertanda waktu diutamakan. Lirik biasa tidak memiliki sinkronisasi. Kamu bisa mengganti sampul, mengabaikannya atau mengimpor LRC sendiri. Periksa isian sebelum menyimpan, terutama saat mengganti file lagu lama. File asli di perangkat tetap utuh. Salinan yang diunggah berisi audio FLAC tanpa pengodean ulang dan tanpa sampul tertanam. Sampul dikirim sebagai gambar terpisah. Tidak perlu API key tambahan. Jika unggahan sebelumnya ditolak karena sampul, pilih ulang file asli dan simpan setelah aplikasi diperbarui.
+
+Audio disimpan di Cloudinary sebagai resource video di portfolio/music. Untuk FLAC dan WAV, pemutar mencoba versi MP3 192 kbps lalu file asli jika versi tersebut gagal dimuat. Batas ukuran file mengikuti akun Cloudinary dan jalur unggah langsung. MP3 merupakan pilihan praktis bila FLAC terlalu besar. Admin bisa mengedit tanpa unggah ulang dan menghapus entri beserta aset yang dikelola. Periksa Media Library bila muncul peringatan pembersihan.
+
+Metadata dan lirik disimpan di Supabase music_tracks. Proyek saat ini sudah memiliki tabel dan kebijakan admin. Untuk instalasi baru gunakan supabase-setup.sql. Deploy frontend bersama fungsi gallery-sign dan cloudinary-delete yang sudah mendukung folder music.
+
+### Spotify cadangan
+
+Jika belum ada lagu unggahan, Spotify tetap dapat ditampilkan.
+
+Di Admin → Profil dan terjemahan → Profil, masukkan tautan publik lagu, album, atau playlist Spotify. Kosongkan untuk menyembunyikan pemutar. Daftar manual lama dan riwayat ListenBrainz tidak menentukan lirik lagi. Data lama tidak dihapus.
+
+[Spotify IFrame API](https://developer.spotify.com/documentation/embeds/references/iframe-api) memberikan ID dan posisi pemutaran. Setelah play, /api/track membaca metadata publik Spotify dan browser mencari lirik di [LRCLIB](https://lrclib.net/docs). Pastikan fungsi api/track.js ikut di-deploy. Jika struktur metadata berubah, periksa fungsi ini. Pemutar menerima pesan langsung dari iframe Spotify dengan validasi origin dan jendela sumber. Saat Spotify mengubah protokol pesan, cek ready, load_complete_ack, playback_started dan playback_update. Uji melalui npm run preview karena mode ini juga memakai header keamanan dari vercel.json. Pastikan /api/track mengembalikan JSON dan sampul tampil setelah memutar dua lagu berbeda.
+
+Untuk lagu penuh dengan penanda waktu, sorotan mengikuti posisi pemutar. Cuplikan Spotify tidak memberi posisi awal dalam lagu asli. Ketuk baris yang sedang terdengar untuk menyelaraskannya. Bila hanya lirik biasa tersedia, lirik dapat digulir manual.
+
+## Gambar
+
+Browser mencoba WebP sebelum unggah dan mempertahankan file asli jika hasilnya lebih besar. Batas target sisi terpanjang 1200 px untuk profil dan 1600 px untuk proyek atau galeri. GIF dan video dilewatkan. Halaman publik meminta varian Cloudinary sesuai lebar layar untuk URL gambar standar berversi. URL asli tetap tersimpan di database.
