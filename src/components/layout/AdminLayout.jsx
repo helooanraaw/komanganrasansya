@@ -1,6 +1,17 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-import { LayoutDashboard, FolderKanban, Briefcase, LogOut, ArrowLeft, Code2, Image as ImageIcon } from 'lucide-react'
+import {
+  Languages,
+  Award,
+  Images,
+  LayoutDashboard,
+  FolderKanban,
+  Briefcase,
+  LogOut,
+  ArrowLeft,
+  Code2,
+  Image as ImageIcon,
+} from 'lucide-react'
 
 export default function AdminLayout() {
   const { signOut } = useAuth()
@@ -13,23 +24,25 @@ export default function AdminLayout() {
 
   const navItems = [
     { to: '/admin', icon: LayoutDashboard, label: 'Dasbor', end: true },
+    { to: '/admin/profile', icon: Languages, label: 'Profil & bahasa' },
     { to: '/admin/projects', icon: FolderKanban, label: 'Proyek' },
     { to: '/admin/experience', icon: Briefcase, label: 'Pengalaman' },
+    { to: '/admin/achievements', icon: Award, label: 'Pencapaian' },
+    { to: '/admin/gallery', icon: Images, label: 'Galeri' },
     { to: '/admin/skills', icon: Code2, label: 'Keahlian' },
     { to: '/admin/profile-images', icon: ImageIcon, label: 'Foto Profil' },
   ]
 
-
   return (
-    <div className="min-h-screen bg-bg-primary flex">
+    <div className="min-h-screen bg-bg-primary flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-64 bg-bg-secondary border-r border-border flex flex-col fixed h-full">
+      <aside className="lg:w-64 bg-bg-secondary border-r border-border flex flex-col lg:fixed lg:h-full overflow-y-auto">
         <div className="p-6 border-b border-border">
           <h2 className="text-lg font-bold text-text-primary">Panel Admin</h2>
           <p className="text-[10px] uppercase font-mono text-text-muted mt-1">Manajer Portofolio</p>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex flex-wrap lg:block lg:flex-1 p-2 lg:p-4">
           {navItems.map(({ to, icon: Icon, label, end }) => (
             <NavLink
               key={to}
@@ -70,7 +83,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 ml-64 p-8">
+      <main className="min-w-0 flex-1 lg:ml-64 p-4 lg:p-8">
         <Outlet />
       </main>
     </div>

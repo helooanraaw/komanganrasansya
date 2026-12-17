@@ -1,20 +1,76 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/AnraIcon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
+
     <!-- SEO Optimization -->
-    <title>Komang Anrasansya - Portfolio</title>
-    <meta name="description" content="Portfolio of Komang Anrasansya Dharma Putra, Software Engineering (RPL) student at SMKN 1 Denpasar. Showcasing fullstack web dev, mobile development, and leadership skills." />
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <title>Komang Anrasansya — Portofolio</title>
+    <meta
+      name="description"
+      content="Portfolio of I Nyoman Anrasansya Dharma Putra, Software Engineering (RPL) student at SMKN 1 Denpasar. Showcasing fullstack web dev, mobile development, and leadership skills."
+    />
   </head>
   <body>
+    <style>
+      #arrival {
+        display: none;
+      }
+      .arriving #arrival {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        background: #102442;
+        color: white;
+        pointer-events: none;
+      }
+      #arrival strong {
+        font:
+          500 clamp(64px, 10vw, 155px)/1 Arial,
+          sans-serif;
+        letter-spacing: -0.085em;
+        animation: signature 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      #arrival strong::after {
+        content: '';
+        display: block;
+        height: 2px;
+        margin: 14px 0 0 6px;
+        background: #ff7045;
+        transform-origin: left;
+        animation: trace 0.85s ease both;
+      }
+      @keyframes trace {
+        from {
+          transform: scaleX(0);
+        }
+      }
+      @keyframes signature {
+        from {
+          opacity: 0;
+          transform: translateY(0.26em);
+          clip-path: inset(0 0 100%);
+        }
+        to {
+          clip-path: inset(0);
+        }
+      }
+    </style>
+    <div id="arrival" aria-hidden="true"><strong>Anra</strong></div>
+    <script>
+      if (
+        location.pathname === '/' &&
+        !location.hash &&
+        !sessionStorage.getItem('anra-visited') &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        document.documentElement.classList.add('arriving')
+        sessionStorage.setItem('anra-visited', 'yes')
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

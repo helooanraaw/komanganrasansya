@@ -37,7 +37,7 @@ export default function Dashboard() {
     {
       title: 'Total Pengalaman',
       count: experienceCount,
-      link: '/admin/experiences',
+      link: '/admin/experience',
       icon: Briefcase,
       color: 'border-blue-500 text-blue-500',
     },

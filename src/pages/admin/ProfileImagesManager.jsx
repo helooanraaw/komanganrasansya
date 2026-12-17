@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Plus, Trash2, X, Upload, Image as ImageIcon } from 'lucide-react'
-import { compressImage } from '../../lib/imageUtils'
+import { Plus, Trash2, Image as ImageIcon } from 'lucide-react'
+import { uploadMedia, deleteCloudinaryAsset } from '../../lib/cloudinary'
 
 export default function ProfileImagesManager() {
   const [images, setImages] = useState([])
@@ -35,27 +35,16 @@ export default function ProfileImagesManager() {
     try {
       setUploading(true)
 
-      // Kompres gambar otomatis sebelum upload
-      // maxWidth 1200 cukup jernih untuk foto profil, quality 0.8 sangat ringan
-      const compressedFile = await compressImage(file, { maxWidth: 1200, quality: 0.8 })
-
-      const fileExt = compressedFile.name.split('.').pop()
-      const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`
-      const filePath = `profiles/${fileName}`
-
-      const { error: uploadError } = await supabase.storage
-        .from('profile-images')
-        .upload(filePath, compressedFile)
-
-      if (uploadError) throw uploadError
-
-      const { data } = supabase.storage
-        .from('profile-images')
-        .getPublicUrl(filePath)
+      const { image_url } = await uploadMedia(file, {
+        folder: 'profiles',
+        allowVideo: false,
+        maxWidth: 1200,
+        quality: 0.8,
+      })
 
       const { error: dbError } = await supabase
         .from('profile_images')
-        .insert([{ image_url: data.publicUrl, sort_order: images.length }])
+        .insert([{ image_url, sort_order: images.length }])
 
       if (dbError) throw dbError
 
@@ -63,6 +52,7 @@ export default function ProfileImagesManager() {
     } catch (err) {
       alert('Gagal mengunggah foto: ' + err.message)
     } finally {
+      e.target.value = ''
       setUploading(false)
     }
   }
@@ -78,13 +68,17 @@ export default function ProfileImagesManager() {
       
       if (dbError) throw dbError
 
-      // 2. Delete from Storage (Optional but clean)
-      const path = url.split('/').pop()
-      await supabase.storage.from('profile-images').remove([`profiles/${path}`])
-
-      fetchImages()
+      // 2. Delete from legacy Supabase Storage or Cloudinary
+      if (url && url.includes('/storage/v1/object/public/profile-images/')) {
+        const path = url.split('/').pop()
+        await supabase.storage.from('profile-images').remove([`profiles/${path}`])
+      } else {
+        await deleteCloudinaryAsset({ url })
+      }
     } catch (err) {
       alert('Gagal menghapus foto: ' + err.message)
+    } finally {
+      fetchImages()
     }
   }
 
@@ -95,7 +89,7 @@ export default function ProfileImagesManager() {
           Foto Profil
         </h1>
         <p className="text-text-secondary mt-1">
-          Kelola kumpulan foto yang akan berganti secara otomatis di halaman utama.
+          Foto berganti otomatis setiap 5,5 detik. Gunakan potret 4:5 berlatar transparan agar tulisan di belakang foto tetap terlihat.
         </p>
       </div>
 
@@ -115,7 +109,7 @@ export default function ProfileImagesManager() {
             </div>
           ))}
 
-          <label className={`aspect-[4/5] border-2 border-dashed border-border hover:border-accent hover:text-accent flex flex-col items-center justify-center gap-3 cursor-pointer transition-all ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+          <label className={`aspect-[4/5] border-2 border-dashed border-border hover:border-accent hover:text-accent flex flex-col items-center justify-center gap-3 cursor-pointer transition-all ${loading || uploading ? 'opacity-50 pointer-events-none' : ''}`}>
             {uploading ? (
               <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
             ) : (

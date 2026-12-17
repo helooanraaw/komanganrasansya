@@ -1,5 +1,7 @@
 # Project: Portfolio Anra
 
+Read [the Antigravity handoff](docs/ANTIGRAVITY.md) and [AGENTS.md](AGENTS.md) before editing. The handoff links to screenshots of the current design and records the owner's latest decisions. Preserve the current working tree, including untracked source files.
+
 A modern portfolio website for Anra, featuring a sleek landing page and a robust admin dashboard for content management.
 
 ## Project Overview
@@ -7,8 +9,8 @@ A modern portfolio website for Anra, featuring a sleek landing page and a robust
 - **Purpose**: Showcase professional projects, work experience, and technical skills.
 - **Tech Stack**:
   - **Frontend**: React 19, Vite, Tailwind CSS 4, React Router 7.
-  - **Backend**: Supabase (PostgreSQL database, Authentication, and Storage).
-  - **Utilities**: Lenis (smooth scrolling), Lucide React (icons), Hooks (custom logic).
+  - **Backend**: Supabase for data, auth, project and profile media. Cloudinary for new gallery uploads.
+  - **Utilities**: Motion, Canvas 2D, Lucide React and custom hooks.
 
 ## Getting Started
 
@@ -22,11 +24,7 @@ npm install
 ```
 
 ### Environment Setup
-Create a `.env` file in the root directory:
-```env
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
+Keep existing local settings. See [.env.example](.env.example) and [README.md](README.md) for local and deployment configuration. Keep Cloudinary secrets server-side.
 
 ### Commands
 - `npm run dev`: Starts the Vite development server.
@@ -37,9 +35,9 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 ## Database & Backend
 
 The database schema is defined in `supabase-setup.sql`. It includes:
-- **Tables**: `projects`, `experiences`, `skills`.
-- **Security**: Row Level Security (RLS) is enabled. Public can read; authenticated users (admin) have full CRUD access.
-- **Storage**: A `project-images` bucket for hosting project media.
+- **Tables**: `projects`, `experiences`, `skills`, `profile`, `profile_images`, `achievements`, `gallery`.
+- **Security**: Public reads and admin-only writes via RLS. Admin access requires `app_metadata.portfolio_admin === true`.
+- **Storage**: Supabase buckets `project-images` and `profile-images`. New gallery images use Cloudinary via `/api/gallery-sign`.
 
 ## Project Structure
 
@@ -55,8 +53,8 @@ The database schema is defined in `supabase-setup.sql`. It includes:
 
 ## Conventions & Guidelines
 
-- **Styling**: Use Tailwind CSS 4 utility classes.
+- **Styling**: Preserve the public design in `src/pages/portfolio.css`. The admin uses Tailwind CSS 4 utilities.
 - **Components**: Prefer functional components and React Hooks.
 - **Database**: When modifying the schema, update `supabase-setup.sql` to maintain consistency.
-- **Smooth Scroll**: Lenis is initialized in `App.jsx` for the entire application.
+- **Motion**: See `useChoreography.js`, `useScrollReveal.js` and React Router view transitions in the public pages.
 - **Icons**: Use `lucide-react` for consistent iconography.

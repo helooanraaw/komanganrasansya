@@ -6,29 +6,32 @@ import { useCallback, useRef } from 'react'
 export function useScrollReveal(threshold = 0.01) {
   const observerRef = useRef(null)
 
-  const ref = useCallback((node) => {
-    if (observerRef.current) {
-      observerRef.current.disconnect()
-      observerRef.current = null
-    }
+  const ref = useCallback(
+    (node) => {
+      if (observerRef.current) {
+        observerRef.current.disconnect()
+        observerRef.current = null
+      }
 
-    if (node) {
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible')
-            observer.unobserve(node) // Only reveal once
-          }
-        },
-        { 
-          threshold,
-          rootMargin: '100px 0px 100px 0px' // Much more aggressive
-        }
-      )
-      observer.observe(node)
-      observerRef.current = observer
-    }
-  }, [threshold])
+      if (node) {
+        const observer = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible')
+              observer.unobserve(node) // Only reveal once
+            }
+          },
+          {
+            threshold,
+            rootMargin: '0px 0px -5% 0px',
+          },
+        )
+        observer.observe(node)
+        observerRef.current = observer
+      }
+    },
+    [threshold],
+  )
 
   return ref
 }
@@ -39,48 +42,50 @@ export function useScrollReveal(threshold = 0.01) {
 export function useStaggerReveal(threshold = 0.01) {
   const observerRef = useRef(null)
 
-  const ref = useCallback((node) => {
-    if (observerRef.current) {
-      observerRef.current.disconnect()
-      observerRef.current = null
-    }
+  const ref = useCallback(
+    (node) => {
+      if (observerRef.current) {
+        observerRef.current.disconnect()
+        observerRef.current = null
+      }
 
-    if (node) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('visible')
-              observer.unobserve(entry.target)
-            }
-          })
-        },
-        { 
-          threshold,
-          rootMargin: '100px 0px 100px 0px'
-        }
-      )
+      if (node) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('visible')
+                observer.unobserve(entry.target)
+              }
+            })
+          },
+          {
+            threshold,
+            rootMargin: '0px 0px -5% 0px',
+          },
+        )
 
-      // Observe existing children
-      const children = node.querySelectorAll('.fade-up')
-      children.forEach((child) => observer.observe(child))
+        // Observe existing children
+        const children = node.querySelectorAll('.fade-up')
+        children.forEach((child) => observer.observe(child))
 
-      // Watch for dynamically added children (e.g. after Supabase fetch completes)
-      const mutationObserver = new MutationObserver(() => {
-        const currentChildren = node.querySelectorAll('.fade-up')
-        currentChildren.forEach((child) => observer.observe(child))
-      })
-      mutationObserver.observe(node, { childList: true, subtree: true })
+        // Watch for dynamically added children (e.g. after Supabase fetch completes)
+        const mutationObserver = new MutationObserver(() => {
+          const currentChildren = node.querySelectorAll('.fade-up')
+          currentChildren.forEach((child) => observer.observe(child))
+        })
+        mutationObserver.observe(node, { childList: true, subtree: true })
 
-      observerRef.current = {
-        disconnect() {
-          observer.disconnect()
-          mutationObserver.disconnect()
+        observerRef.current = {
+          disconnect() {
+            observer.disconnect()
+            mutationObserver.disconnect()
+          },
         }
       }
-    }
-  }, [threshold])
+    },
+    [threshold],
+  )
 
   return ref
 }
-

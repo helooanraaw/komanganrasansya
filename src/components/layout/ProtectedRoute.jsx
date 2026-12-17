@@ -12,7 +12,7 @@ export default function ProtectedRoute({ children }) {
     )
   }
 
-  if (!user) {
+  if (user?.app_metadata?.portfolio_admin !== true) {
     return <Navigate to="/admin/login" replace />
   }
 

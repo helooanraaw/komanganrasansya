@@ -1,3 +1,4 @@
+BEGIN;
 -- ============================================
 -- SUPABASE SETUP: Portfolio Anra
 -- Jalankan di Supabase Dashboard > SQL Editor
@@ -52,155 +53,120 @@ CREATE TABLE IF NOT EXISTS public.profile_images (
 );
 
 -- ============================================
--- 5. ROW LEVEL SECURITY (RLS)
--- ============================================
 
--- Enable RLS
-ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.experiences ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.skills ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.profile_images ENABLE ROW LEVEL SECURITY;
+CREATE TABLE IF NOT EXISTS public.achievements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  organization text NOT NULL DEFAULT '',
+  period text NOT NULL DEFAULT '',
+  description text NOT NULL DEFAULT '',
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS public.gallery (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  image_url text NOT NULL,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz DEFAULT now()
+);
 
--- Public: siapa saja bisa SELECT (baca)
-CREATE POLICY "Public can read projects"
-  ON public.projects FOR SELECT
-  USING (true);
+CREATE TABLE IF NOT EXISTS public.profile (
+  id smallint PRIMARY KEY DEFAULT 1 CHECK(id=1),
+  intro text NOT NULL,
+  bio text NOT NULL,
+  en jsonb NOT NULL DEFAULT '{}',
+  sort_order integer DEFAULT 0,
+  created_at timestamptz DEFAULT now()
+);
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS en jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE public.experiences ADD COLUMN IF NOT EXISTS en jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE public.gallery
+  ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS cloudinary_public_id text;
+ALTER TABLE public.gallery ADD COLUMN IF NOT EXISTS en jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE public.achievements ADD COLUMN IF NOT EXISTS en jsonb NOT NULL DEFAULT '{}';
 
-CREATE POLICY "Public can read experiences"
-  ON public.experiences FOR SELECT
-  USING (true);
+-- Kompatibilitas dengan struktur awal.
+ALTER TABLE public.projects
+  ADD COLUMN IF NOT EXISTS long_description text DEFAULT '',
+  ADD COLUMN IF NOT EXISTS gallery_images text[] DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS hover_color text DEFAULT '#244cff',
+  ADD COLUMN IF NOT EXISTS sort_order integer DEFAULT 0;
+ALTER TABLE public.experiences ADD COLUMN IF NOT EXISTS sort_order integer DEFAULT 0;
 
-CREATE POLICY "Public can read skills"
-  ON public.skills FOR SELECT
-  USING (true);
+-- Ganti hanya kebijakan milik portfolio versi lama dan versi ini.
+DO $policies$
+DECLARE
+  t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['projects','experiences','skills','profile_images','achievements','gallery','profile'] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
+    EXECUTE format('REVOKE ALL ON public.%I FROM anon, authenticated',t);
+    EXECUTE format('GRANT SELECT ON public.%I TO anon, authenticated',t);
+    EXECUTE format('GRANT INSERT, UPDATE, DELETE ON public.%I TO authenticated',t);
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I','Public can read ' || replace(t,'_',' '),t);
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I','Admin can CRUD ' || replace(t,'_',' '),t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT USING (true)','Public can read ' || replace(t,'_',' '),t);
+    EXECUTE format($query$
+      CREATE POLICY %I ON public.%I FOR ALL TO authenticated
+      USING ((select auth.jwt()) -> 'app_metadata' -> 'portfolio_admin' = 'true'::jsonb)
+      WITH CHECK ((select auth.jwt()) -> 'app_metadata' -> 'portfolio_admin' = 'true'::jsonb)
+    $query$,'Admin can CRUD ' || replace(t,'_',' '),t);
+  END LOOP;
+END $policies$;
 
-CREATE POLICY "Public can read profile images"
-  ON public.profile_images FOR SELECT
-  USING (true);
-
--- Admin: hanya yang login bisa CRUD
-CREATE POLICY "Admin can CRUD projects"
-  ON public.projects FOR ALL
-  USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Admin can CRUD experiences"
-  ON public.experiences FOR ALL
-  USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Admin can CRUD skills"
-  ON public.skills FOR ALL
-  USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Admin can CRUD profile images"
-  ON public.profile_images FOR ALL
-  USING (auth.role() = 'authenticated');
-
--- ============================================
--- 6. STORAGE BUCKETS
--- ============================================
--- Bucket 'project-images'
 INSERT INTO storage.buckets (id, name, public)
-VALUES ('project-images', 'project-images', true)
+VALUES ('project-images','project-images',true),('profile-images','profile-images',true)
 ON CONFLICT (id) DO NOTHING;
 
--- Bucket 'profile-images'
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('profile-images', 'profile-images', true)
-ON CONFLICT (id) DO NOTHING;
+DROP POLICY IF EXISTS "Admin CRUD project images" ON storage.objects;
+DROP POLICY IF EXISTS "Admin CRUD profile images" ON storage.objects;
+DROP POLICY IF EXISTS "Portfolio admin media" ON storage.objects;
+CREATE POLICY "Portfolio admin media" ON storage.objects FOR ALL TO authenticated
+  USING (bucket_id IN ('project-images','profile-images')
+    AND (select auth.jwt()) -> 'app_metadata' -> 'portfolio_admin' = 'true'::jsonb)
+  WITH CHECK (bucket_id IN ('project-images','profile-images')
+    AND (select auth.jwt()) -> 'app_metadata' -> 'portfolio_admin' = 'true'::jsonb);
 
--- Policy untuk project-images
-CREATE POLICY "Public read project images" ON storage.objects FOR SELECT USING (bucket_id = 'project-images');
-CREATE POLICY "Admin CRUD project images" ON storage.objects FOR ALL TO authenticated USING (bucket_id = 'project-images');
+-- Isi awal hanya untuk tabel yang masih kosong.
+DO $seed$
+BEGIN
+IF NOT EXISTS (SELECT FROM public.projects) THEN
+INSERT INTO public.projects (title, description, role, tech_stack, image_url, demo_link, en, sort_order) VALUES
+  ('CuanCerdas', 'Edukasi keuangan dengan rekomendasi personal. Proyek tim Coding Camp Indonesia 2025.', 'Fullstack Developer', ARRAY['React','Hapi','Scikit-learn','Figma'], '/cuan.webp', NULL, '{"description":"A financial literacy platform with personalized recommendations. Built with my team at Coding Camp Indonesia in 2025."}', 1),
+  ('TaruPramana', 'Aplikasi web kesehatan yang saya kembangkan bersama tim Coding Camp Indonesia 2026.', 'Frontend Developer', ARRAY['React','Node.js','PostgreSQL','Tailwind CSS'], NULL, NULL, '{"description":"A health web app I developed with my Coding Camp Indonesia team in 2026."}', 2),
+  ('SkensaMotoHub', 'Sistem servis motor di bengkel sekolah. Saya merancang alur servis, migrasi data, dan pelacakan status kendaraan.', 'System Designer & Developer', ARRAY['Laravel','MySQL','Blade','Tailwind CSS','Alpine.js'], NULL, NULL, '{"description":"A motorcycle service system for our school workshop. I designed the service workflow, data migration and repair tracking."}', 3),
+  ('Kas-App', 'Aplikasi untuk mencatat pemasukan dan pengeluaran kas.', 'Fullstack Developer', ARRAY['Node.js','Express','PostgreSQL','Railway'], NULL, NULL, '{"description":"A cashbook for tracking income and expenses."}', 4),
+  ('Api Banaspati', 'Gim bertahan hidup dengan karakter dan latar pixel art yang saya gambar sendiri.', 'Game Developer & Pixel Artist', ARRAY['Scratch','Pixel Art'], '/api.webp', 'https://scratch.mit.edu/projects/1107983820/', '{"description":"A survival game featuring characters and pixel art backgrounds I drew myself."}', 5);
+END IF;
+IF NOT EXISTS (SELECT FROM public.experiences) THEN
+INSERT INTO public.experiences (title, organization, start_date, is_current, description, en, end_date, sort_order) VALUES
+  ('Koordinator LKBB', 'Paskibra Kansa SKENSA', '2024-07-01', 'true', 'Saya menyusun strategi latihan dan mengoordinasikan anggota untuk Lomba Ketangkasan Baris-Berbaris.', '{"title":"LKBB Coordinator","description":"I plan practice sessions and coordinate the team for marching competitions."}', NULL, 1),
+  ('Peserta Coding Camp Indonesia 2025 & 2026', 'DBS Foundation & Dicoding', '2025-02-01', 'false', 'Belajar React dan Node.js, lalu membangun CuanCerdas dan TaruPramana bersama tim.', '{"title":"Coding Camp Indonesia participant 2025 & 2026","description":"I learned React and Node.js, then built CuanCerdas and TaruPramana with my team."}', NULL, 2),
+  ('Mentee', 'Mentoring Profesional', '2025-01-01', 'true', 'Saya mengikuti mentoring rutin untuk mengasah kemampuan teknis dan merencanakan karier.', '{"organization":"Professional mentoring","description":"I attend regular mentoring sessions to develop my technical skills and plan my career."}', NULL, 3);
+END IF;
+IF NOT EXISTS (SELECT FROM public.achievements) THEN
+INSERT INTO public.achievements (title, organization, period, en, sort_order) VALUES
+  ('Beasiswa Coding Camp Indonesia', 'DBS Foundation & Dicoding', '2025 & 2026', '{"title":"Coding Camp Indonesia scholarship"}', 1);
+END IF;
+IF NOT EXISTS (SELECT FROM public.gallery) THEN
+INSERT INTO public.gallery (image_url, title, description, en, sort_order) VALUES
+('/cuan.webp', 'CuanCerdas', 'Di Coding Camp Indonesia 2025, saya mengerjakan sisi frontend dan backend CuanCerdas bersama tim. Kami membuat aplikasi ini untuk membantu pengguna belajar mengelola uang lewat rekomendasi personal.', '{"description":"At Coding Camp Indonesia 2025, I worked on both the frontend and backend of CuanCerdas. Our team built the app to help people learn about money through personalized recommendations."}'::jsonb, 1),
+('/api.webp', 'Poster Api Banaspati', 'Untuk gim bertahan hidup ini, saya menggambar sendiri karakter dan latarnya, piksel demi piksel. Poster ini memperlihatkan dunia Api Banaspati.', '{"description":"For this survival game, I drew the characters and scenery myself, pixel by pixel. This poster gives a glimpse of the world of Api Banaspati.","title":"Api Banaspati poster"}'::jsonb, 2),
+('/cinta.webp', 'Cinta Daerah Nusantara', 'Sebuah eksplorasi tipografi bertema cinta daerah. Di sini, bentuk huruf menjadi bagian utama ilustrasi.', '{"description":"A lettering study about love for one’s home region. The letterforms take center stage in the illustration."}'::jsonb, 3),
+('/anra.webp', 'Paskibra Kansa SKENSA', 'Di luar kelas, saya menjadi koordinator LKBB di Paskibra Kansa SKENSA. Bagian dari tugas saya adalah menyatukan gerakan anggota tim saat latihan baris-berbaris.', '{"description":"Outside class, I coordinate drill practice for Paskibra Kansa SKENSA. Part of my role is helping the team move in sync."}'::jsonb, 4);
+END IF;
+IF NOT EXISTS (SELECT FROM public.profile) THEN
+INSERT INTO public.profile (intro, bio, en, sort_order) VALUES
+  ('Fullstack developer asal Bali. Saya membangun aplikasi web dan mobile, sesekali juga membuat gim.', 'Nama lengkap saya I Nyoman Anrasansya Dharma Putra. Panggil saja Anra. Saya siswa kelas XI Rekayasa Perangkat Lunak di SMK Negeri 1 Denpasar.
 
--- Policy untuk profile-images
-CREATE POLICY "Public read profile images" ON storage.objects FOR SELECT USING (bucket_id = 'profile-images');
-CREATE POLICY "Admin CRUD profile images" ON storage.objects FOR ALL TO authenticated USING (bucket_id = 'profile-images');
+Di Coding Camp, saya membangun CuanCerdas dan TaruPramana bersama tim. Di luar kelas, saya memimpin Paskibra Kansa SKENSA.', '{"intro":"Full-stack developer from Bali. I build web and mobile apps, and occasionally make games.","bio":"My full name is I Nyoman Anrasansya Dharma Putra. Call me Anra. I’m an eleventh-grade software engineering student at SMK Negeri 1 Denpasar.\n\nAt Coding Camp, my team and I built CuanCerdas and TaruPramana. Outside class, I lead our school’s flag-raising unit, Paskibra Kansa SKENSA."}', 1);
+END IF;
+END $seed$;
+COMMIT;
 
--- ============================================
--- 5. SEED DATA: Projects
--- ============================================
-INSERT INTO public.projects (title, description, role, tech_stack, image_url, demo_link, repo_link, sort_order)
-VALUES
-  (
-    'CuanCerdas',
-    'Platform edukasi finansial berbasis AI yang memberikan literasi keuangan personal. Dikembangkan sebagai Capstone Project Coding Camp Indonesia 2025 oleh DBS Foundation & Dicoding Academy.',
-    'Fullstack Developer',
-    ARRAY['React.js', 'Hapi (Node.js)', 'Scikit-learn', 'Figma'],
-    '',
-    '',
-    '',
-    1
-  ),
-  (
-    'TaruPramana',
-    'Aplikasi web kesehatan sebagai Capstone Project Coding Camp Indonesia 2026. Platform digital yang membantu pengguna mengelola kesehatan secara lebih baik. Dikerjakan secara kolaboratif bersama tim.',
-    'Fullstack Developer',
-    ARRAY['React.js', 'Node.js', 'PostgreSQL', 'Tailwind CSS'],
-    '',
-    '',
-    '',
-    2
-  ),
-  (
-    'SkensaMotoHub',
-    'Sistem manajemen servis sepeda motor (ERP) untuk bengkel SMKN 1 Denpasar. Fokus pada perancangan alur sistem, migrasi database, dan dashboard interaktif untuk tracking status servis.',
-    'System Designer & Developer',
-    ARRAY['Laravel', 'MySQL', 'Blade', 'Tailwind CSS', 'Alpine.js'],
-    '',
-    '',
-    '',
-    3
-  ),
-  (
-    'Kas-App',
-    'Aplikasi manajemen kas digital untuk pencatatan pemasukan dan pengeluaran. Di-deploy menggunakan Railway untuk kemudahan akses.',
-    'Fullstack Developer',
-    ARRAY['Node.js', 'Express', 'PostgreSQL', 'Railway'],
-    '',
-    '',
-    '',
-    4
-  ),
-  (
-    'Api Banaspati',
-    'Game survival 2D interaktif dengan aset pixel art yang dibuat secara mandiri. Pemain harus menghindari bola api mistis dan menguji refleks. Proyek pertama dalam pengembangan game.',
-    'Game Developer & Pixel Artist',
-    ARRAY['Scratch', 'Pixel Art', 'Game Design'],
-    '',
-    'https://scratch.mit.edu/projects/1107983820/',
-    '',
-    5
-  );
-
--- ============================================
--- 6. SEED DATA: Experiences
--- ============================================
-INSERT INTO public.experiences (title, organization, description, start_date, end_date, is_current, sort_order)
-VALUES
-  (
-    'Koordinator LKBB',
-    'Paskibra Kansa - SMKN 1 Denpasar (SKENSA)',
-    'Berperan sebagai koordinator Lomba Ketangkasan Baris-Berbaris (LKBB), mengelola anggota, menyusun strategi latihan, dan mempromosikan kegiatan. Mengembangkan kemampuan manajerial, kepemimpinan, dan komunikasi tim.',
-    '2024-07-01',
-    NULL,
-    true,
-    1
-  ),
-  (
-    'Peserta Coding Camp Indonesia 2025 & 2026',
-    'DBS Foundation & Dicoding Academy',
-    'Program intensif pengembangan keterampilan teknologi meliputi React.js, Node.js, Web Development, dan Machine Learning. Menyelesaikan capstone project CuanCerdas (2025) dan TaruPramana (2026).',
-    '2025-02-01',
-    NULL,
-    true,
-    2
-  ),
-  (
-    'Mentee - Mentoring Profesional',
-    'Program Mentoring Berkelanjutan',
-    'Mengikuti sesi mentoring rutin untuk pengembangan karir dan keterampilan teknis. Fokus pada best practices dalam software development, project management, dan career growth.',
-    '2025-01-01',
-    NULL,
-    true,
-    3
-  );
+-- Buat akun di Authentication > Users. Jalankan dua baris berikut secara
+-- terpisah setelah mengganti UUID dengan User UID admin, lalu login ulang.
+-- UPDATE auth.users SET raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"portfolio_admin":true}'::jsonb
+-- WHERE id = 'GANTI_DENGAN_UUID_ADMIN'::uuid RETURNING id;

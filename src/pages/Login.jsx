@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { configured } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { Lock, Mail } from 'lucide-react'
 
@@ -20,7 +21,13 @@ export default function Login() {
       await signIn(email, password)
       navigate('/admin')
     } catch (err) {
-      setError('Email atau kata sandi tidak valid')
+      setError(
+        err.message === 'Akun ini tidak memiliki akses admin.'
+          ? err.message
+          : err.status === 400
+            ? 'Email atau kata sandi tidak valid'
+            : 'Supabase tidak dapat diakses. Periksa koneksi dan konfigurasi proyek.',
+      )
     } finally {
       setLoading(false)
     }
@@ -33,14 +40,15 @@ export default function Login() {
         <div className="absolute top-0 left-0 w-full h-2 bg-accent"></div>
 
         <div className="mb-8">
-          <h1 className="text-3xl font-black tracking-tight text-text-primary uppercase">
-            Masuk
-          </h1>
-          <p className="text-text-secondary text-sm mt-1">
-            Akses panel pengelolaan portfolio
-          </p>
+          <h1 className="text-3xl font-black tracking-tight text-text-primary uppercase">Masuk</h1>
+          <p className="text-text-secondary text-sm mt-1">Akses panel pengelolaan portfolio</p>
         </div>
 
+        {!configured && (
+          <p className="mb-5 leading-relaxed">
+            Mode data cadangan aktif. Hubungkan Supabase untuk mengelola konten.
+          </p>
+        )}
         {error && (
           <div className="bg-accent/10 border-l-4 border-accent p-4 mb-6 text-sm text-accent font-medium">
             {error}
@@ -84,7 +92,7 @@ export default function Login() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !configured}
             className="w-full bg-text-primary text-bg-primary hover:bg-accent hover:text-white font-bold uppercase tracking-wider py-4 transition-all duration-300 disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Memproses...' : 'Masuk Ke Sistem'}

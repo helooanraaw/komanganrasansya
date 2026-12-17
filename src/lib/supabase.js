@@ -7,8 +7,10 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 if (!supabaseUrl || !supabaseAnonKey) {
   console.warn(
-    'Supabase credentials missing. Create a .env file with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
+    'Supabase credentials missing. Create a .env file with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
   )
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey || '')
+export const configured =
+  Boolean(supabaseUrl && supabaseAnonKey) && import.meta.env.VITE_PORTFOLIO_OFFLINE !== 'true'
+export const supabase = configured ? createClient(supabaseUrl, supabaseAnonKey) : null

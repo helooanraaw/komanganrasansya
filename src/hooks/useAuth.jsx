@@ -5,10 +5,10 @@ const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(supabase))
 
   useEffect(() => {
-    // Get initial session
+    if (!supabase) return
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
       setLoading(false)
@@ -25,11 +25,16 @@ export function AuthProvider({ children }) {
   }, [])
 
   const signIn = async (email, password) => {
+    if (!supabase) throw new Error('Supabase belum dikonfigurasi.')
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     })
     if (error) throw error
+    if (data.user?.app_metadata?.portfolio_admin !== true) {
+      await supabase.auth.signOut()
+      throw new Error('Akun ini tidak memiliki akses admin.')
+    }
     return data
   }
 

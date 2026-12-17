@@ -5,26 +5,11 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Read .env file
-const envPath = path.resolve(__dirname, '../.env');
-let env = {};
-if (fs.existsSync(envPath)) {
-  const envContent = fs.readFileSync(envPath, 'utf8');
-  envContent.split(/\r?\n/).forEach(line => {
-    // Skip comments and empty lines
-    if (line.trim().startsWith('#') || !line.includes('=')) return;
-    const parts = line.split('=');
-    const key = parts[0].trim();
-    let value = parts.slice(1).join('=').trim();
-    // Remove quotes if any
-    if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
-    if (value.startsWith("'") && value.endsWith("'")) value = value.slice(1, -1);
-    env[key] = value.trim();
-  });
-}
+import { loadEnv } from 'vite';
 
+const env = loadEnv('production', path.resolve(__dirname, '..'));
 // Target domain for the portfolio (can be configured via VITE_SITE_URL in .env)
-const siteUrl = env.VITE_SITE_URL || 'https://komanganrasansya.vercel.app';
+const siteUrl = env.VITE_SITE_URL || 'https://anrasansya.my.id';
 const supabaseUrl = env.VITE_SUPABASE_URL ? env.VITE_SUPABASE_URL.replace(/\/rest\/v1\/?$/, '') : '';
 const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY;
 
@@ -32,17 +17,18 @@ console.log(`Generating sitemap for site URL: ${siteUrl}`);
 
 async function generateSitemap() {
   const urls = [
-    { loc: `${siteUrl}/`, changefreq: 'daily', priority: '1.0' }
+    { loc: `${siteUrl}/`, changefreq: 'daily', priority: '1.0' },
+    { loc: siteUrl + '/gallery', changefreq: 'weekly', priority: '0.8' }
   ];
 
-  if (supabaseUrl && supabaseAnonKey) {
+  if (supabaseUrl && supabaseAnonKey && env.VITE_PORTFOLIO_OFFLINE !== 'true') {
     try {
       const apiUrl = `${supabaseUrl}/rest/v1/projects?select=id,created_at&order=sort_order.asc`;
       console.log(`Fetching projects from Supabase to add to sitemap...`);
       const response = await fetch(apiUrl, {
+        signal: AbortSignal.timeout(5000),
         headers: {
           'apikey': supabaseAnonKey,
-          'Authorization': `Bearer ${supabaseAnonKey}`
         }
       });
       
@@ -65,9 +51,8 @@ async function generateSitemap() {
       console.error('Warning: Failed to fetch projects from Supabase for sitemap:', error.message);
     }
   } else {
-    console.log('Supabase credentials not found in .env, skipping project fetching.');
+    console.log('Supabase not configured or offline mode active; generating static routes only.');
   }
-
   // Generate XML
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
   xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';

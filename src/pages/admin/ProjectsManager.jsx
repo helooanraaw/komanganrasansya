@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Plus, Trash2, Edit2, X, Upload, Link as LinkIcon, Palette, Layers, FileText, Film, Eye } from 'lucide-react'
-import { compressImage } from '../../lib/imageUtils'
+import { Plus, Trash2, Edit2, X, Upload, Link as LinkIcon, Palette, Layers, FileText, Eye } from 'lucide-react'
+import { uploadMedia, deleteCloudinaryAsset } from '../../lib/cloudinary'
 
 export default function ProjectsManager() {
   const [projects, setProjects] = useState([])
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   
@@ -23,6 +24,8 @@ export default function ProjectsManager() {
   const [galleryFiles, setGalleryFiles] = useState([])
   const [imageUrl, setImageUrl] = useState('')
   const [galleryImages, setGalleryImages] = useState([]) 
+  const [originalImageUrl, setOriginalImageUrl] = useState('')
+  const [originalGalleryImages, setOriginalGalleryImages] = useState([])
   const [sortOrder, setSortOrder] = useState(0)
 
   useEffect(() => {
@@ -74,6 +77,8 @@ export default function ProjectsManager() {
     setGalleryFiles([])
     setImageUrl('')
     setGalleryImages([])
+    setOriginalImageUrl('')
+    setOriginalGalleryImages([])
     setSortOrder(0)
     setModalOpen(true)
   }
@@ -93,6 +98,8 @@ export default function ProjectsManager() {
     setGalleryFiles([])
     setImageUrl(proj.image_url || '')
     setGalleryImages(proj.gallery_images || [])
+    setOriginalImageUrl(proj.image_url || '')
+    setOriginalGalleryImages(proj.gallery_images || [])
     setSortOrder(proj.sort_order || 0)
     setModalOpen(true)
   }
@@ -107,32 +114,13 @@ export default function ProjectsManager() {
   }
 
   const handleUploadImage = async (file) => {
-    try {
-      // Kompres gambar otomatis jika file adalah image
-      let fileToUpload = file;
-      if (file.type.startsWith('image/')) {
-        fileToUpload = await compressImage(file, { maxWidth: 1600, quality: 0.8 });
-      }
-
-      const fileExt = fileToUpload.name.split('.').pop()
-      const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`
-      const filePath = `projects/${fileName}`
-
-      const { error: uploadError } = await supabase.storage
-        .from('project-images')
-        .upload(filePath, fileToUpload)
-
-      if (uploadError) throw uploadError
-
-      const { data } = supabase.storage
-        .from('project-images')
-        .getPublicUrl(filePath)
-
-      return data.publicUrl
-    } catch (error) {
-      alert('Gagal mengunggah file: ' + error.message)
-      return ''
-    }
+    const { image_url } = await uploadMedia(file, {
+      folder: 'projects',
+      allowVideo: true,
+      maxWidth: 1600,
+      quality: 0.8,
+    })
+    return image_url
   }
 
   const removeGalleryImage = (idx) => {
@@ -146,54 +134,70 @@ export default function ProjectsManager() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    let finalImageUrl = imageUrl
-    let finalGalleryImages = [...galleryImages]
-
-    if (imageFile) {
-      const uploadedUrl = await handleUploadImage(imageFile)
-      if (uploadedUrl) {
-        finalImageUrl = uploadedUrl
-      }
-    }
-
-    if (galleryFiles.length > 0) {
-      const uploadPromises = Array.from(galleryFiles).map(file => handleUploadImage(file))
-      const uploadedUrls = await Promise.all(uploadPromises)
-      finalGalleryImages = [...finalGalleryImages, ...uploadedUrls.filter(Boolean)]
-    }
-
-    if (galleryImagesInput) {
-       const textUrls = galleryImagesInput.split(',').map(s => s.trim()).filter(Boolean)
-       textUrls.forEach(url => {
-         if (!finalGalleryImages.includes(url)) finalGalleryImages.push(url)
-       })
-    }
-
-    const techStackArray = techStackInput
-      ? techStackInput.split(',').map((tech) => tech.trim()).filter(Boolean)
-      : []
-
-    const payload = {
-      title,
-      description,
-      long_description: longDescription,
-      role,
-      tech_stack: techStackArray,
-      image_url: finalImageUrl,
-      gallery_images: finalGalleryImages,
-      demo_link: demoLink,
-      repo_link: repoLink,
-      hover_color: hoverColor,
-      sort_order: parseInt(sortOrder) || 0,
-    }
-
+    if (saving) return
+    setSaving(true)
     try {
+      let finalImageUrl = imageUrl
+      let finalGalleryImages = [...galleryImages]
+
+      if (imageFile) {
+        finalImageUrl = await handleUploadImage(imageFile)
+      }
+
+      if (galleryFiles.length > 0) {
+        const uploadPromises = Array.from(galleryFiles).map((file) => handleUploadImage(file))
+        const uploadedUrls = await Promise.all(uploadPromises)
+        finalGalleryImages = [...finalGalleryImages, ...uploadedUrls.filter(Boolean)]
+      }
+
+      if (galleryImagesInput) {
+        const textUrls = galleryImagesInput.split(',').map((s) => s.trim()).filter(Boolean)
+        textUrls.forEach((url) => {
+          if (!finalGalleryImages.includes(url)) finalGalleryImages.push(url)
+        })
+      }
+
+      const techStackArray = techStackInput
+        ? techStackInput.split(',').map((tech) => tech.trim()).filter(Boolean)
+        : []
+
+      const payload = {
+        title,
+        description,
+        long_description: longDescription,
+        role,
+        tech_stack: techStackArray,
+        image_url: finalImageUrl,
+        gallery_images: finalGalleryImages,
+        demo_link: demoLink,
+        repo_link: repoLink,
+        hover_color: hoverColor,
+        sort_order: parseInt(sortOrder) || 0,
+      }
+
       if (editingId) {
         const { error } = await supabase
           .from('projects')
           .update(payload)
           .eq('id', editingId)
         if (error) throw error
+
+        const removedUrls = []
+        if (originalImageUrl && originalImageUrl !== finalImageUrl) {
+          removedUrls.push(originalImageUrl)
+        }
+        for (const oldUrl of originalGalleryImages) {
+          if (oldUrl && !finalGalleryImages.includes(oldUrl)) {
+            removedUrls.push(oldUrl)
+          }
+        }
+        if (removedUrls.length > 0) {
+          try {
+            await Promise.all([...new Set(removedUrls)].map((url) => deleteCloudinaryAsset({ url })))
+          } catch (cleanupErr) {
+            alert('Proyek tersimpan, tetapi gagal menghapus media lama di Cloudinary: ' + cleanupErr.message)
+          }
+        }
       } else {
         const { error } = await supabase.from('projects').insert([payload])
         if (error) throw error
@@ -202,14 +206,25 @@ export default function ProjectsManager() {
       fetchProjects()
     } catch (err) {
       alert('Gagal menyimpan proyek: ' + err.message)
+    } finally {
+      setSaving(false)
     }
   }
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (proj) => {
     if (!confirm('Apakah Anda yakin ingin menghapus proyek ini?')) return
     try {
-      const { error } = await supabase.from('projects').delete().eq('id', id)
+      const { error } = await supabase.from('projects').delete().eq('id', proj.id)
       if (error) throw error
+
+      const mediaUrls = [proj.image_url, ...(proj.gallery_images || [])].filter(Boolean)
+      if (mediaUrls.length > 0) {
+        try {
+          await Promise.all([...new Set(mediaUrls)].map((url) => deleteCloudinaryAsset({ url })))
+        } catch (cleanupErr) {
+          alert('Proyek terhapus dari database, tetapi gagal menghapus media di Cloudinary: ' + cleanupErr.message)
+        }
+      }
       fetchProjects()
     } catch (err) {
       alert('Gagal menghapus proyek: ' + err.message)
@@ -310,7 +325,7 @@ export default function ProjectsManager() {
                   <Edit2 size={12} /> Ubah
                 </button>
                 <button
-                  onClick={() => handleDelete(proj.id)}
+                  onClick={() => handleDelete(proj)}
                   className="flex items-center justify-center gap-2 border border-border hover:border-accent hover:text-accent py-3 text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer text-text-muted"
                 >
                   <Trash2 size={12} /> Hapus
@@ -536,9 +551,10 @@ export default function ProjectsManager() {
               <div className="flex-none bg-bg-primary border-t border-border p-6 flex gap-4">
                 <button
                   type="submit"
-                  className="flex-1 bg-text-primary text-bg-primary hover:bg-accent hover:text-white font-black uppercase tracking-widest py-5 text-[10px] transition-all duration-300 shadow-xl cursor-pointer"
+                  disabled={saving}
+                  className="flex-1 bg-text-primary text-bg-primary hover:bg-accent hover:text-white disabled:opacity-50 font-black uppercase tracking-widest py-5 text-[10px] transition-all duration-300 shadow-xl cursor-pointer"
                 >
-                  Simpan Perubahan // Konfirmasi
+                  {saving ? 'Menyimpan…' : 'Simpan Perubahan // Konfirmasi'}
                 </button>
                 <button
                   type="button"

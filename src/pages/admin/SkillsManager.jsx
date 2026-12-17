@@ -204,7 +204,7 @@ export default function SkillsManager() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary mb-2">Urutan Tampil</label>
-                  <input type="number" value={sortOrder} onChange={(setSortOrder) => setSortOrder(e.target.value)} className="w-full bg-bg-elevated border-2 border-border focus:border-text-primary px-4 py-2.5 text-sm text-text-primary outline-none" />
+                  <input type="number" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="w-full bg-bg-elevated border-2 border-border focus:border-text-primary px-4 py-2.5 text-sm text-text-primary outline-none" />
                 </div>
               </div>
 
